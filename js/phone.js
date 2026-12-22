@@ -1,0 +1,63 @@
+import{joinNet,cleanCode}from'./net.js';
+const $=s=>document.querySelector(s),V=$('#v');
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const x in p)x==='class'?e.className=p[x]:x==='style'?e.style.cssText=p[x]:e[x]=p[x];e.append(...k.filter(x=>x!=null));return e};
+const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const pid=LS.get('pid')||Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');LS.set('pid',pid);
+const EM=['🎅','🤶','🦌','⛄','🐟','🎄','🥟','🍊','🧦','🐱','🐶','🦊','🐻','🦉','🍪','🔔','🚜','👑'];
+let net,view=null,name=LS.get('name')||'',emoji=LS.get('emoji')||EM[Math.floor(Math.random()*EM.length)],stopMic=()=>{};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+async function wake(){try{await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net)wake()});
+
+function start(){
+ let code=cleanCode(location.hash.slice(1));
+ const nm=el('input',{maxLength:14,placeholder:'Twoje imię',value:name,autocomplete:'off'}),cd=el('input',{maxLength:10,placeholder:'Kod z telewizora',value:code,autocapitalize:'none',autocomplete:'off'}),msg=el('p');
+ const em=el('div',{class:'g em'});const paint=()=>em.replaceChildren(...EM.map(x=>el('button',{class:x===emoji?'sel':'',onclick(){emoji=x;paint()}},x)));paint();
+ V.replaceChildren(el('h1',{},'Dołącz do gry'),nm,code?'':cd,em,el('button',{style:'background:#f7bf45;color:#222;font-size:22px',onclick(){name=nm.value.trim();code=cleanCode(cd.value);if(!name)return msg.textContent='Wpisz imię.';if(code.length!==8)return msg.textContent='Kod ma 8 znaków. Jest pod kodem QR na telewizorze.';LS.set('name',name);LS.set('emoji',emoji);wake();join(code)}},'Wchodzę'),msg)}
+function join(code){render({k:-1,t:'Łączę z telewizorem…'});
+ net=joinNet({code,hello:()=>({m:'join',pid,name,emoji}),onMsg,onState(s){const n=$('#net');n.hidden=s==='ok';n.textContent=s==='none'?'Nie widzę telewizora. Sprawdź kod i czy strona na laptopie jest otwarta. Próbuję dalej…':'Łączę ponownie…'}})}
+function onMsg(d){
+ if(d.m==='view')render(d.v);
+ else if(d.m==='me'){$('#me').replaceChildren(d.emoji+' '+d.name,el('span',{},'⭐ '+d.stars));$('#me').style.borderColor=['#e5533d','#4b9be8'][d.team]||'#b9d2c0'}
+ else if(d.m==='bar'){const b=$('#bar');b.hidden=!d.b.length;b.replaceChildren(...d.b.map(x=>el('button',{onclick(){if(x.ask&&!confirm(x.ask))return;net.send({m:'cmd',v:x.v})}},x.l)))}
+ else if(d.m==='vib'){try{navigator.vibrate?.(d.v)}catch{}}
+ else if(d.m==='no'){net.stop();$('#net').hidden=true;$('#bar').hidden=true;V.replaceChildren(el('h1',{},d.t),el('button',{onclick(){location.reload()}},'Spróbuj ponownie'))}}
+function send(id,v,alts){net?.send({m:'in',k:view.k,id,v,alts})}
+
+function mic(id,W){
+ const heard=el('div',{class:'heard'}),inp=el('input',{placeholder:W.ph||(W.type==='num'?'albo wpisz liczbę':'albo napisz'),inputMode:W.type==='num'?'decimal':'text',maxLength:80,autocomplete:'off',enterKeyHint:'send'});
+ const go=()=>{const x=inp.value.trim();if(x){send(id,x,[x]);inp.value='';inp.blur()}};
+ inp.onkeydown=e=>{if(e.key==='Enter')go()};
+ const form=el('div',{class:'f'},inp,el('button',{onclick:go},'Wyślij'));
+ if(!SR)return[el('p',{},'Dotknij pola i użyj 🎤 na klawiaturze albo napisz.'),form];
+ const b=el('button',{class:'mic'},'🎤 Dotknij i mów');let rec=null;
+ b.onclick=()=>{if(rec)return rec.stop();
+  let alts=[],quiet,done=false;const r=rec=new SR();r.lang='pl-PL';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+  const end=()=>{if(done)return;done=true;clearTimeout(quiet);rec=null;stopMic=()=>{};b.classList.remove('on');b.textContent='🎤 Dotknij i mów';net.send({m:'mic',on:0});if(alts.length){heard.textContent='„'+alts[0]+'”';send(id,alts[0],alts)}else if(!heard.textContent)heard.textContent='Nic nie słyszę, spróbuj jeszcze raz.'};
+  stopMic=()=>{done=true;clearTimeout(quiet);try{r.abort()}catch{}rec=null;net.send({m:'mic',on:0})};
+  const arm=ms=>{clearTimeout(quiet);quiet=setTimeout(()=>{try{r.stop()}catch{}setTimeout(end,700)},ms)};
+  r.onresult=e=>{const res=[...e.results],last=res[res.length-1],pre=res.slice(0,-1).map(x=>x[0].transcript).join(' ');alts=[...last].map(a=>(pre+' '+a.transcript).trim()).filter(Boolean).slice(0,5);heard.textContent=alts[0]||'';arm(last.isFinal?250:1300)};
+  r.onerror=e=>{if(/not-allowed|service|language/.test(e.error)){heard.textContent='Mikrofon jest zablokowany. Zezwól na niego albo użyj 🎤 na klawiaturze.';b.hidden=true}else if(e.error==='network')heard.textContent='Rozpoznawanie mowy nie ma internetu. Napisz odpowiedź.'};
+  r.onend=end;heard.textContent='';b.classList.add('on');b.textContent='Słucham… dotknij, gdy skończysz';net.send({m:'mic',on:1});arm(8000);try{r.start()}catch{end()}};
+ return[b,heard,form]}
+function draw(W){const c=el('canvas',{width:600,height:600}),x=c.getContext('2d');x.lineWidth=7;x.lineCap=x.lineJoin='round';let buf=[],col='#1b1b1b',on=false,px,py,first;
+ const pos=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*1000)/1000,Math.round((e.clientY-r.top)/r.height*1000)/1000]};
+ const flush=()=>{if(buf.length){send(W.id,{c:col,n:first?1:0,p:buf});first=false;buf=[]}};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);on=true;first=true;[px,py]=pos(e);buf=[px,py]};
+ c.onpointermove=e=>{if(!on)return;const[a,b]=pos(e);x.strokeStyle=col;x.beginPath();x.moveTo(px*600,py*600);x.lineTo(a*600,b*600);x.stroke();px=a;py=b;buf.push(a,b);if(buf.length>=100)flush()};
+ c.onpointerup=c.onpointercancel=()=>{on=false;flush()};
+ const t=setInterval(()=>{if(!c.isConnected)return clearInterval(t);flush()},70);
+ return[c,el('div',{class:'f'},...['#1b1b1b','#d43a2a','#2f7fd6','#2f9a55'].map(k=>el('button',{style:'flex:1;background:'+k,ariaLabel:'kolor',onclick(){flush();first=true;col=k}})),el('button',{onclick(){x.clearRect(0,0,600,600);buf=[];send(W.id,{x:1})}},'Wyczyść'))]}
+function widget(W){
+ if(W.type==='info')return[el('p',{},W.text)];
+ if(W.type==='card')return[el('div',{class:'card'},el('b',{},W.big),...(W.lines||[]).map(l=>el('div',{},l)))];
+ if(W.type==='btns'){const g=el('div',{class:'g',style:`grid-template-columns:repeat(${W.cols||1},1fr)`});
+  g.append(...W.items.map(i=>el('button',{disabled:!!i.dis,style:(i.c?`background:${i.c};color:#10231c;`:'')+(W.tall?'min-height:96px':''),onclick(e){send(W.id,i.v);if(W.once!==false){[...g.children].forEach(b=>b.disabled=true);e.currentTarget.classList.add('sel')}}},i.l)));return[g]}
+ if(W.type==='tap'){const b=el('button',{class:'tap',style:'background:'+(W.c||'#f7bf45')},W.l);b.onpointerdown=e=>{e.preventDefault();send(W.id,1)};return[b]}
+ if(W.type==='say'||W.type==='num')return mic(W.id,W);
+ if(W.type==='draw')return draw(W);
+ if(W.type==='secret'){const b=el('button',{class:'sec'}),hide=()=>b.replaceChildren('🤫 Przytrzymaj, żeby podejrzeć');hide();b.onpointerdown=e=>{e.preventDefault();b.replaceChildren(el('b',{},W.big),W.text||'')};b.onpointerup=b.onpointerleave=b.onpointercancel=hide;return[b]}
+ return[]}
+function render(v){stopMic();stopMic=()=>{};view=v;V.replaceChildren(...[v.t&&el('h1',{},v.t),v.s&&el('p',{},v.s),...(v.w||[]).flatMap(widget)].filter(Boolean));V.scrollTop=0}
+document.addEventListener('contextmenu',e=>e.preventDefault());
+start();
