@@ -128,7 +128,9 @@ addEventListener('keydown',e=>{if(ctx&&!e.repeat&&(e.key===' '||e.key==='ArrowRi
 addEventListener('beforeunload',e=>{if(P.length&&!BOTS)e.preventDefault()});
 navigator.wakeLock?.request('screen').catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})});
-$('#stage').innerHTML=`<h1 class="c" style="font-size:6rem">Wieczór z Karpiem</h1><p class="c dim" style="font-size:1.8rem">Osiem gier na telewizor. Telefony są pilotami, przyciskami i mikrofonami.</p><div class="row"><button id="go" style="background:var(--gold);color:#10231c;font-size:2.2rem;font-weight:700;padding:1rem 2.4rem">Zaczynamy</button></div>`;
+$('#stage').innerHTML=`<h1 class="c" style="font-size:6rem">Wieczór z Karpiem</h1><p class="c dim" style="font-size:1.8rem">Osiem gier na telewizor. Telefony są pilotami, przyciskami i mikrofonami.</p><div class="row"><button id="go" style="background:var(--gold);color:#10231c;font-size:2.2rem;font-weight:700;padding:1rem 2.4rem">Zaczynamy</button></div><p id="glos" class="c" style="font-size:1.4rem;min-height:3.8rem"></p>`;
+// chwila zwłoki, żeby nie straszyć ostrzeżeniem, zanim przeglądarka wczyta głosy
+setTimeout(()=>S.watchVoice((ok,name)=>{const e=$('#glos');if(e)e.innerHTML=ok?'<span class="dim">Głos Karpia: Marek ✓</span>':`<span class="gold">Ta przeglądarka nie ma głosu Marek${name?', Karp zabrzmi jak automat':', Karp będzie tylko pisał'}.<br>Otwórz tę stronę w Microsoft Edge.</span>`}),1500);
 $('#go').onclick=async()=>{S.unlock();if(!BOTS)document.documentElement.requestFullscreen?.().catch(()=>{});
  const old=store.get('room');if(old?.code){code=old.code;locked=old.locked;P=old.P.map(p=>({...p,on:false,conn:null}))}else code=newCode();
  if(BOTS){const b=await import('./bots.js');b.default(BOTS,{addPlayer,input,P:()=>P,cmd,FAST,hint:()=>ctx?.hint||[]});fixPilot();window.__launch=launch;window.__state=()=>({ctx:!!ctx,P:P.map(p=>({n:p.name,s:p.stars}))})}
