@@ -26,9 +26,26 @@ function relay(url,code,topic,{onUp,onDown,onData}){
    else if(t===3){const q=p.slice(2+(p[0]<<8|p[1]));inp=inp.then(async()=>{try{onData(JSON.parse(D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:q.slice(0,12)},S.key,q.slice(12)))))}catch{}})}}}}).catch(down);
  return{send:(t,m)=>{if(!up||dead)return;out=out.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},S.key,E.encode(JSON.stringify(m))));if(ws.readyState===1)ws.send(pk(0x30,cat(st(S.base+t),iv,c)))}).catch(()=>{})},close(){dead=true;clearInterval(ka);clearTimeout(to);try{ws?.close()}catch{}}}}
 
+// Publiczny serwer czasem gubi lub przestawia wiadomości, więc na drodze zapasowej numerujemy je,
+// potwierdzamy i ponawiamy. Pingi idą bez tego. b = najstarsza niepotwierdzona (nowy odbiorca zaczyna od niej).
+function sure(raw,deliver){
+ let sid=rid(),n=0,rs=null,want=1,off=false,timer=0;const pend=new Map,hold=new Map;
+ const base=()=>pend.size?pend.keys().next().value:n+1,put=(k,x)=>{x.t=Date.now();raw({s:sid,n:k,b:base(),d:x.m})};
+ const again=()=>{timer=0;if(off)return;const now=Date.now();for(const[k,x]of pend)if(now-x.at>10000)pend.delete(k);for(const[k,x]of pend)if(now-x.t>=300*Math.min(4,x.r||1)){x.r=(x.r||1)*2;put(k,x)};arm()};
+ const arm=()=>{if(!timer&&pend.size&&!off)timer=setTimeout(again,150)};
+ return{send(m){if(m.m==='ping'||m.m==='pong'||m.m==='who')return raw(m);const x={m,at:Date.now()};pend.set(++n,x);if(pend.size>200)pend.delete(base());put(n,x);arm()},
+  recv(x){if(!x||typeof x!=='object')return;if(x.m)return deliver(x);
+   if(Number.isInteger(x.a)){if(x.s===sid)for(const k of pend.keys())if(k<=x.a)pend.delete(k);return}
+   if(!Number.isInteger(x.n)||!Number.isInteger(x.b)||typeof x.s!=='string')return;
+   if(x.s!==rs){rs=x.s;want=x.b;hold.clear()}
+   if(x.n>=want&&hold.size<300)hold.set(x.n,x.d);
+   const go=[];while(want<x.b||hold.has(want)){if(want<x.b&&!hold.size){want=x.b;break}if(hold.has(want)){go.push(hold.get(want));hold.delete(want)}want++}
+   raw({s:x.s,a:want-1});for(const d of go)deliver(d)},
+  stop(){off=true;clearTimeout(timer)}}}
+
 export function hostNet({code,onMsg,onClose,onState}){
  let peer,tries=0;const up=new Set,mark=(k,v)=>{v?up.add(k):up.delete(k);onState(up.size?'ok':'retry')};
- const gate=c=>{let n=0,t0=0;return d=>{const now=Date.now();if(now-t0>1000){t0=now;n=0}if(++n>80||!d||typeof d!=='object')return;onMsg(c,d)}};
+ const gate=(c,f=d=>onMsg(c,d))=>{let n=0,t0=0;return d=>{const now=Date.now();if(now-t0>1000){t0=now;n=0}if(++n>80||!d||typeof d!=='object')return;f(d)}};
  const open=()=>{if(typeof Peer==='undefined')return;const me=peer=new Peer(PRE+code,RTC);let gone=false;
   const again=()=>{if(gone)return;gone=true;mark('rtc',false);try{me.destroy()}catch{}setTimeout(open,Math.min(6000,700*++tries))};
   me.on('open',()=>{tries=0;mark('rtc',true)});
@@ -37,7 +54,7 @@ export function hostNet({code,onMsg,onClose,onState}){
   me.on('close',again);
   // utrata samego serwera nie zrywa trwających połączeń, więc nie niszczymy ich bez potrzeby
   me.on('error',e=>{if(e.type==='unavailable-id'||me.destroyed)again();else if(['network','server-error','socket-error','socket-closed'].includes(e.type))setTimeout(()=>{if(!gone&&!me.destroyed&&me.disconnected)try{me.reconnect()}catch{}},2500)})};
- const via=(url,i)=>{const cs=new Map;let t=0;const go=()=>{const r=relay(url,code,'/h',{onUp:()=>{t=0;mark('r'+i,true)},onDown:()=>{mark('r'+i,false);setTimeout(go,Math.min(8000,800*++t))},onData:m=>{if(!m||typeof m.f!=='string'||!/^[a-f0-9]{16}$/.test(m.f))return;let c=cs.get(m.f);if(!c){if(cs.size>60)cs.clear();c={open:true,relay:true,send:d=>cur.send('/p/'+m.f,d),close(){}};c.g=gate(c);cs.set(m.f,c)}c.g(m.d)}});cur=r};let cur;go()};
+ const via=(url,i)=>{const cs=new Map;let t=0;const go=()=>{const r=relay(url,code,'/h',{onUp:()=>{t=0;mark('r'+i,true)},onDown:()=>{mark('r'+i,false);setTimeout(go,Math.min(8000,800*++t))},onData:m=>{if(!m||typeof m.f!=='string'||!/^[a-f0-9]{16}$/.test(m.f))return;let c=cs.get(m.f);if(!c){if(cs.size>60)cs.clear();const l=sure(d=>cur.send('/p/'+m.f,d),d=>onMsg(c,d));c={open:true,relay:true,send:l.send,close(){l.stop()}};c.g=gate(null,l.recv);cs.set(m.f,c)}c.g(m.d)}});cur=r};let cur;go()};
  if(ONLY!=='relay')open();if(ONLY!=='rtc')RELAYS.forEach(via);
  return{send:(c,m)=>{try{if(c.open)c.send(m)}catch{}}}}
 
@@ -53,13 +70,14 @@ export function joinNet({code,hello,onMsg,onState}){
  const add=(t,g)=>{if(g===gen&&!act&&!dead)cand.push(t);else t.close()};
  const rtc=g=>{if(typeof Peer==='undefined')return;const p=new Peer(RTC);let c;const t={kind:'rtc',send:m=>{if(c?.open)c.send(m)},close(){try{p.destroy()}catch{}}};add(t,g);
   p.on('open',()=>{if(g!==gen)return;c=p.connect(PRE+code,{reliable:true,serialization:'json'});c.on('open',()=>hi(t,g));c.on('data',got(t,g));c.on('close',()=>{if(act===t)retry(300)})});p.on('error',()=>{})};
- const mq=(url,g)=>{if(g!==gen||act||dead)return;id=rid();const me=id,r=relay(url,code,'/p/'+me,{onUp:()=>hi(t,g),onDown:()=>{if(act===t)retry(300)},onData:d=>h(d)}),t={kind:'relay',send:m=>r.send('/h',{f:me,d:m}),close:()=>r.close()},h=got(t,g);add(t,g)};
+ const mq=(url,g,fail)=>{if(g!==gen||act||dead)return;id=rid();const me=id,r=relay(url,code,'/p/'+me,{onUp:()=>hi(t,g),onDown:()=>{if(act===t)retry(300);else if(g===gen)fail?.()},onData:d=>{if(act===t)last=Date.now();l.recv(d)}}),l=sure(d=>r.send('/h',{f:me,d}),d=>h(d)),t={kind:'relay',send:l.send,close:()=>{l.stop();r.close()}},h=got(t,g);add(t,g)};
  const open=()=>{if(dead)return;const g=++gen;began=Date.now();
-  if(ONLY!=='relay')rtc(g);if(ONLY!=='rtc'){const d=ONLY==='relay'?0:600;tm.push(setTimeout(()=>mq(RELAYS[0],g),d),setTimeout(()=>mq(RELAYS[1],g),d+500))}
+  if(ONLY!=='relay')rtc(g);if(ONLY!=='rtc'){const d=ONLY==='relay'?0:600;// EMQX ogranicza ruch, więc wchodzi dopiero, gdy HiveMQ nie odpowiada
+   let two=false;const second=()=>{if(!two){two=true;mq(RELAYS[1],g)}};tm.push(setTimeout(()=>mq(RELAYS[0],g,second),d),setTimeout(second,d+800))}
   tm.push(setTimeout(()=>{if(g===gen&&!act)onState('none')},6000),setTimeout(()=>{if(g===gen&&!act)retry()},11000))};
  const probe=(ms)=>{const a=act,l=last;if(!a)return;a.send({m:'ping'});setTimeout(()=>{if(act===a&&last===l)retry()},ms)};
  let tick=Date.now();setInterval(()=>{const n=Date.now(),slept=n-tick>3000;tick=n;if(!dead&&slept)act?probe(1200):retry()},500); // telefon spał
- setInterval(()=>{if(dead)return;if(act){act.send({m:'ping'});if(Date.now()-last>8000)retry()}else if(Date.now()-began>14000)retry()},2500);
+ setInterval(()=>{if(dead)return;if(act){act.send({m:'ping'});if(Date.now()-last>5500)retry()}else if(Date.now()-began>14000)retry()},1200);
  const back=()=>{if(dead||document.hidden)return;if(act)probe(1500);else if(Date.now()-began>2500)retry()};
  document.addEventListener('visibilitychange',back);addEventListener('online',back);addEventListener('pageshow',back);
  open();return{send:m=>act?.send(m),kind:()=>act?.kind,stop(){dead=true;clean();act?.close();act=null}}}
