@@ -58,6 +58,7 @@ export function joinNet({code,hello,onMsg,onState}){
   if(ONLY!=='relay')rtc(g);if(ONLY!=='rtc'){const d=ONLY==='relay'?0:600;tm.push(setTimeout(()=>mq(RELAYS[0],g),d),setTimeout(()=>mq(RELAYS[1],g),d+500))}
   tm.push(setTimeout(()=>{if(g===gen&&!act)onState('none')},6000),setTimeout(()=>{if(g===gen&&!act)retry()},11000))};
  const probe=(ms)=>{const a=act,l=last;if(!a)return;a.send({m:'ping'});setTimeout(()=>{if(act===a&&last===l)retry()},ms)};
+ let tick=Date.now();setInterval(()=>{const n=Date.now(),slept=n-tick>3000;tick=n;if(!dead&&slept)act?probe(1200):retry()},500); // telefon spał
  setInterval(()=>{if(dead)return;if(act){act.send({m:'ping'});if(Date.now()-last>8000)retry()}else if(Date.now()-began>14000)retry()},2500);
  const back=()=>{if(dead||document.hidden)return;if(act)probe(1500);else if(Date.now()-began>2500)retry()};
  document.addEventListener('visibilitychange',back);addEventListener('online',back);addEventListener('pageshow',back);
