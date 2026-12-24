@@ -7,7 +7,8 @@ const pid=LS.get('pid')||Array.from(crypto.getRandomValues(new Uint8Array(12)),b
 const EM=['🎅','🤶','🦌','⛄','🐟','🎄','🥟','🍊','🧦','🐱','🐶','🦊','🐻','🦉','🍪','🔔','🚜','👑'];
 let net,view=null,name=LS.get('name')||'',emoji=LS.get('emoji')||EM[Math.floor(Math.random()*EM.length)],stopMic=()=>{};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-async function wake(){try{await navigator.wakeLock?.request('screen')}catch{}}
+let lock=null;async function wake(){if(lock&&!lock.released)return;try{lock=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('pointerdown',()=>{if(net)wake()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net)wake()});
 
 function start(){
@@ -23,66 +24,71 @@ function onMsg(d){
  else if(d.m==='bar'){const b=$('#bar');b.hidden=!d.b.length;b.replaceChildren(...d.b.map(x=>el('button',{onclick(e){if(x.ask&&!b.dataset.sure){b.dataset.sure=1;const t=e.currentTarget,o=t.textContent;t.textContent='Na pewno?';setTimeout(()=>{delete b.dataset.sure;t.textContent=o},3000);return}net.send({m:'cmd',v:x.v})}},x.l)))}
  else if(d.m==='vib'){try{navigator.vibrate?.(d.v)}catch{}}
  else if(d.m==='no'){net.stop();$('#net').hidden=true;$('#bar').hidden=true;V.replaceChildren(el('h1',{},d.t),el('button',{onclick(){location.reload()}},'Spróbuj ponownie'))}}
-function send(id,v,alts){net?.send({m:'in',k:view.k,id,v,alts})}
+// q numeruje wysłane odpowiedzi: po zerwaniu połączenia ostatnią wysyłamy jeszcze raz, a laptop odrzuca powtórki
+let seq=0,last=null;
+function send(id,v,alts,keep){const m={m:'in',k:view.k,id,v,alts,q:++seq};if(keep)last=m;net?.send(m)}
 
 // Jedno wspólne rozpoznawanie na całą stronę. iPhone potrafi nie obsłużyć kolejnych obiektów, a każdy telefon
 // odrzuca start, dopóki poprzednia sesja się nie zamknie, więc czekamy na koniec i w razie czego ponawiamy.
-let R=null,live=false,freed=null,busy=null,later=null;
+let R=null,live=false,freed=null,busy=null,later=null,started=false;
 function listen({onText,onDone}){
- let over=false,run=0,tries=0,got=false,quiet,watch,err='';
+ let over=false,ending=false,run=0,tries=0,got=false,quiet,watch,err='';
  const finish=()=>{if(over)return;over=true;run++;clearTimeout(quiet);clearTimeout(watch);if(live)try{R.abort()}catch{}onDone(got?'':err)};
- const again=fresh=>{if(over)return;run++;clearTimeout(watch);if(++tries>3){err=err||'start';return finish()}
+ const again=fresh=>{if(over)return;if(ending)return finish();run++;clearTimeout(watch);if(++tries>3){err=err||'start';return finish()}
   if(fresh){const o=R;R=null;live=false;try{o?.abort()}catch{}}else if(live)try{R.abort()}catch{}
   setTimeout(go,300)};
  const arm=ms=>{clearTimeout(quiet);quiet=setTimeout(stop,ms)};
- const stop=()=>{try{R?.stop()}catch{}const n=run;clearTimeout(quiet);quiet=setTimeout(()=>{if(n===run)finish()},700)};
- function go(){if(over)return;const n=++run,t0=Date.now();let begun=false;if(!R){R=new SR();R.lang='pl-PL';R.interimResults=true;R.maxAlternatives=5;R.continuous=false}const r=R;
-  r.onstart=r.onaudiostart=()=>{begun=true};
-  r.onresult=e=>{if(n!==run||over)return;begun=true;const res=[...e.results];if(!res.length)return;const last=res[res.length-1],pre=res.slice(0,-1).map(x=>x[0].transcript).join(' ').trim(),alts=[...last].map(a=>(a.transcript.trim().toLowerCase().startsWith(pre.toLowerCase())?a.transcript:pre+' '+a.transcript).trim()).filter(Boolean).slice(0,5);if(alts.length){got=true;onText(alts)}arm(last.isFinal?700:1500)};
-  r.onerror=e=>{if(n!==run||over)return;err=e.error||'?';if(/not-allowed|service|language|network|audio-capture/.test(err))return finish();if(err==='aborted'&&!got)setTimeout(()=>{if(n===run)again(tries>0)},250)};
+ const stop=()=>{ending=true;try{R?.stop()}catch{}clearTimeout(quiet);quiet=setTimeout(finish,700)};
+ function go(){if(over)return;if(ending)return finish();const n=++run,t0=Date.now();let begun=false;if(!R){R=new SR();R.lang='pl-PL';R.interimResults=true;R.maxAlternatives=5;R.continuous=false}const r=R;
+  r.onstart=r.onaudiostart=()=>{begun=true;if(n!==run||over||ending)return;err='';if(!started){started=true;if(!got)arm(9000)}};
+  r.onresult=e=>{if(n!==run||over)return;begun=true;const res=[...e.results];if(!res.length)return;const last=res[res.length-1],pre=res.slice(0,-1).reduce((a,x)=>{const c=x[0].transcript.trim();return c.toLowerCase().startsWith(a.toLowerCase())?c:a+' '+c},''),alts=[...last].map(a=>(a.transcript.trim().toLowerCase().startsWith(pre.toLowerCase())?a.transcript:pre+' '+a.transcript).trim()).filter(Boolean).slice(0,5);if(alts.length){got=true;onText(alts)}arm(last.isFinal&&last[0].confidence!==0?700:1500)};
+  r.onerror=e=>{if(n!==run||over)return;err=e.error||'?';const blip=/^(service-not-allowed|audio-capture)$/.test(err)&&!tries&&!got;if(!blip&&/not-allowed|service|language|network|audio-capture/.test(err))return finish();if(blip||(err==='aborted'&&!got))setTimeout(()=>{if(n===run)again(tries>0)},250)};
   r.onend=()=>{if(R===r){live=false;freed?.()}if(n!==run||over)return;if(!got&&err!=='no-speech'&&Date.now()-t0<1500)again(tries>0);else finish()};
-  clearTimeout(watch);watch=setTimeout(()=>{if(n===run&&!begun&&!got)again(true)},2500);
+  clearTimeout(watch);watch=setTimeout(()=>{if(n===run&&!begun&&!got)again(true)},started?2500:30000); // za pierwszym razem telefon pyta o zgodę, nie przerywamy mu
   try{r.start();live=true}catch{live=true;again(tries>0)}}
  // poprzednia sesja jeszcze trwa: zamknij ją i poczekaj, najwyżej 0,6 s
- if(live){let once=false;const w=setTimeout(()=>next(true),600),next=x=>{if(once)return;once=true;clearTimeout(w);freed=null;if(x){R=null;live=false}go()};freed=()=>setTimeout(next,60,false);try{R.abort()}catch{}}else go();
- arm(9000);return{stop,cancel(){over=true;run++;clearTimeout(quiet);clearTimeout(watch);if(live)try{R?.abort()}catch{}}}}
+ if(live){let once=false;const w=setTimeout(()=>next(true),600),next=x=>{if(once||over)return;once=true;clearTimeout(w);freed=null;if(x){R=null;live=false}go()};freed=()=>setTimeout(next,60,false);try{R.abort()}catch{}}else go();
+ arm(started?9000:35000);return{stop,cancel(){over=true;run++;clearTimeout(quiet);clearTimeout(watch);if(live)try{R?.abort()}catch{}}}}
 
 function mic(id,W){
  const heard=el('div',{class:'heard'}),inp=el('input',{placeholder:W.ph||(W.type==='num'?'albo wpisz liczbę':'albo napisz'),inputMode:W.type==='num'?'decimal':'text',maxLength:80,autocomplete:'off',enterKeyHint:'send'});
- const go=()=>{const x=inp.value.trim();if(x){send(id,x,[x]);inp.value='';inp.blur()}};
+ const go=()=>{const x=inp.value.trim();if(x){send(id,x,[x],1);inp.value='';inp.blur()}};
  inp.onkeydown=e=>{if(e.key==='Enter')go()};
  const form=el('div',{class:'f'},inp,el('button',{onclick:go},'Wyślij'));
  if(!SR)return[el('p',{},'Dotknij pola i użyj 🎤 na klawiaturze albo napisz.'),form];
  const b=el('button',{class:'mic'},'🎤 Dotknij i mów');let rec=null;
- const off=()=>{rec=null;busy=null;if(later)setTimeout(()=>{if(later&&!busy)render(later)},1500);stopMic=()=>{};b.classList.remove('on');b.textContent='🎤 Dotknij i mów';net.send({m:'mic',on:0})};
+ const off=()=>{rec=null;busy=null;if(later)setTimeout(()=>{if(later&&!busy)render(later,1)},1500);stopMic=()=>{};b.classList.remove('on');b.textContent='🎤 Dotknij i mów';net.send({m:'mic',on:0})};
  b.onclick=()=>{if(rec)return rec.stop();busy=id;let alts=[];heard.textContent='';b.classList.add('on');b.textContent='Słucham… dotknij, gdy skończysz';net.send({m:'mic',on:1});
   rec=listen({onText(a){alts=a;heard.textContent=a[0]},onDone(err){off();
-   if(alts.length){heard.textContent='„'+alts[0]+'”';send(id,alts[0],alts)}
+   if(alts.length){heard.textContent='„'+alts[0]+'”';send(id,alts[0],alts,1)}
    else if(/not-allowed|service|language/.test(err)){heard.textContent='Mikrofon jest zablokowany. Zezwól na niego albo użyj 🎤 na klawiaturze.'}
    else if(err==='network')heard.textContent='Rozpoznawanie mowy nie ma internetu. Napisz odpowiedź.';
    else heard.textContent='Nic nie słyszę, spróbuj jeszcze raz albo użyj 🎤 na klawiaturze.'+(err&&err!=='no-speech'?' (kod: '+err+')':'')}});
   if(rec)stopMic=()=>{rec?.cancel();off()}};
  return[b,heard,form]}
-function draw(W){const c=el('canvas',{width:600,height:600}),x=c.getContext('2d');x.lineWidth=7;x.lineCap=x.lineJoin='round';let buf=[],col='#1b1b1b',on=false,px,py,first;
+function draw(W){const c=el('canvas',{width:600,height:600}),x=c.getContext('2d');x.lineWidth=7;x.lineCap=x.lineJoin='round';let buf=[],col='#1b1b1b',on=null,px,py,first;
  const pos=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*1000)/1000,Math.round((e.clientY-r.top)/r.height*1000)/1000]};
  const flush=()=>{if(buf.length){send(W.id,{c:col,n:first?1:0,p:buf});first=false;buf=[]}};
- c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);on=true;first=true;[px,py]=pos(e);buf=[px,py]};
- c.onpointermove=e=>{if(!on)return;const[a,b]=pos(e);x.strokeStyle=col;x.beginPath();x.moveTo(px*600,py*600);x.lineTo(a*600,b*600);x.stroke();px=a;py=b;buf.push(a,b);if(buf.length>=100)flush()};
- c.onpointerup=c.onpointercancel=()=>{on=false;flush()};
+ c.onpointerdown=e=>{if(on!=null)return;on=e.pointerId;try{c.setPointerCapture(on)}catch{}first=true;[px,py]=pos(e);buf=[px,py]};
+ c.onpointermove=e=>{if(on!==e.pointerId)return;const[a,b]=pos(e);x.strokeStyle=col;x.beginPath();x.moveTo(px*600,py*600);x.lineTo(a*600,b*600);x.stroke();px=a;py=b;buf.push(a,b);if(buf.length>=100)flush()};
+ c.onpointerup=c.onpointercancel=e=>{if(on!==e.pointerId)return;on=null;flush()};
  const t=setInterval(()=>{if(!c.isConnected)return clearInterval(t);flush()},70);
  return[c,el('div',{class:'f'},...['#1b1b1b','#d43a2a','#2f7fd6','#2f9a55'].map(k=>el('button',{style:'flex:1;background:'+k,ariaLabel:'kolor',onclick(){flush();first=true;col=k}})),el('button',{onclick(){x.clearRect(0,0,600,600);buf=[];send(W.id,{x:1})}},'Wyczyść'))]}
 function widget(W){
  if(W.type==='info')return[el('p',{},W.text)];
  if(W.type==='card')return[el('div',{class:'card'},el('b',{},W.big),...(W.lines||[]).map(l=>el('div',{},l)))];
  if(W.type==='btns'){const g=el('div',{class:'g',style:`grid-template-columns:repeat(${W.cols||1},1fr)`});
-  g.append(...W.items.map(i=>el('button',{disabled:!!i.dis,style:(i.c?`background:${i.c};color:#10231c;`:'')+(W.tall?'min-height:96px':''),onclick(e){send(W.id,i.v);if(W.once!==false){[...g.children].forEach(b=>b.disabled=true);e.currentTarget.classList.add('sel')}}},i.l)));return[g]}
+  g.append(...W.items.map(i=>el('button',{disabled:!!i.dis,style:(i.c?`background:${i.c};color:#10231c;`:'')+(W.tall?'min-height:96px':''),onclick(e){send(W.id,i.v,undefined,W.once!==false);if(W.once!==false){[...g.children].forEach(b=>b.disabled=true);e.currentTarget.classList.add('sel')}}},i.l)));return[g]}
  if(W.type==='tap'){const b=el('button',{class:'tap',style:'background:'+(W.c||'#f7bf45')},W.l);b.onpointerdown=e=>{e.preventDefault();send(W.id,1)};return[b]}
  if(W.type==='say'||W.type==='num')return mic(W.id,W);
  if(W.type==='mictest'){const h=el('div',{class:'g'});h.append(el('button',{onclick(){h.replaceChildren(...mic(W.id,{type:'say',ph:'albo napisz cokolwiek'}));h.firstChild.click()}},'🎤 Sprawdź mikrofon'));return[h]}
  if(W.type==='draw')return draw(W);
  if(W.type==='secret'){const b=el('button',{class:'sec'}),hide=()=>b.replaceChildren('🤫 Przytrzymaj, żeby podejrzeć');hide();b.onpointerdown=e=>{e.preventDefault();b.replaceChildren(el('b',{},W.big),W.text||'')};b.onpointerup=b.onpointerleave=b.onpointercancel=hide;return[b]}
  return[]}
-function render(v){
+let shown='';
+function render(v,force){
+ // ten sam ekran po ponownym połączeniu: zostaw wpisany tekst i rysunek, dośle się tylko ostatnia odpowiedź
+ const j=JSON.stringify(v);if(!force&&j===shown){if(last?.k===v.k)net.send(last);return}shown=j;last=null;
  if(busy&&view&&(v.w||[]).some(w=>w.id===busy&&(w.type==='mictest'||(/say|num/.test(w.type)&&v.t===view.t&&v.s===view.s)))){view=later=v;return} // nie przerywaj mówienia odświeżeniem tego samego ekranu
  later=null;busy=null;stopMic();stopMic=()=>{};view=v;V.replaceChildren(...[v.t&&el('h1',{},v.t),v.s&&el('p',{},v.s),...(v.w||[]).flatMap(widget)].filter(Boolean));V.scrollTop=0}
 document.addEventListener('contextmenu',e=>e.preventDefault());

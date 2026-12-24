@@ -6,7 +6,7 @@ export const btns=o=>({type:'btns',id:'a',tall:true,items:o.map((z,i)=>({v:i,l:'
 export default async c=>{
  await c.intro('Pokolenia',['Pytania z PRL-u, lat 90., 2000. i z dzisiaj.','Każdy odpowiada na swoim telefonie. Szybciej znaczy więcej punktów.','Podpowiadanie w drużynie jest legalne, a nawet wskazane.'],'Pokolenia! Rodzice pamiętają saturator, młodzi wiedzą, co to rizz. Razem jesteście niepokonani.');
  const pt=new Map(c.players.map(p=>[p,0])),str=new Map,eras=['PRL','Lata 90.','Lata 2000.','Nowe czasy','Święta'];
- const {QUIZ:Q}=await import('../data/quiz.js');const list=shuffle(eras.flatMap((e,i)=>c.deck('q'+i,Q.filter(q=>q.c===e),e==='PRL'||e==='Nowe czasy'?3:2)));
+ const {QUIZ:Q}=await import('../data/quiz.js');const list=shuffle(eras.flatMap((e,i)=>c.deck('quiz',Q.filter(q=>q.c===e),e==='PRL'||e==='Nowe czasy'?3:2)));
  for(const[n,q]of list.entries()){const{o,ok}=mix(q);c.hint=[];
   const head=`<p class="c gold">${n+1}/${list.length} · ${q.c}</p><h1 class="c">${esc(q.q)}</h1>`;c.stage(head+opts(o));c.talk(q.q);
   const g=await c.ask(c.players,()=>({t:q.q,w:[btns(o)]}),{time:20,each:(_,d)=>Number.isInteger(d.v)&&d.v>=0&&d.v<4});

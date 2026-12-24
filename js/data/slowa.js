@@ -28,7 +28,7 @@ siłownia|ćwiczyć,mięśnie,sztanga,trener
 drzemka|spać,obiad,kanapa,łóżko
 pilot|telewizor,samolot,kanał,przycisk
 termofor|ciepły,woda,brzuch,łóżko
-babcia|dziadek,wnuki,stara,mama
+babcia|dziadek,wnuki,starsza,mama
 narty|śnieg,góry,zjeżdżać,kijki
 ślizgawka|lód,łyżwy,upaść,zima
 czajnik|woda,herbata,gotować,gwizdać
@@ -43,7 +43,7 @@ trzepak|dywan,podwórko,PRL,wisieć
 kartki na mięso|PRL,sklep,kolejka,wojenny
 Zenek Martyniuk|disco polo,śpiewać,oczy,Akcent
 Adam Małysz|skoki,narty,bułka,Wisła
-Robert Lewandowski|piłka,gol,Barcelona,mecz
+Robert Lewandowski|piłka,gol,napastnik,mecz
 Wiedźmin|Geralt,potwory,miecz,gra
 Shrek|zielony,ogr,osioł,bagno
 Titanic|statek,góra lodowa,tonąć,film

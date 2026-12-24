@@ -2,7 +2,7 @@
 export const KTO=`Kto pierwszy zaśnie po obiedzie?|Drzemka Roku
 Kto zje najwięcej pierogów?|Pogromca Pierogów
 Kto przetrwałby apokalipsę zombie?|Ostatni Ocalały
-Kto pierwszy by zginął w horrorze?|Pierwsza Ofiara
+Kto pierwszy zginąłby w horrorze?|Pierwsza Ofiara
 Kto najdłużej siedzi w łazience?|Lokator Łazienki
 Kto kupuje prezenty 24 grudnia?|Mistrz Ostatniej Chwili
 Kto najgorzej śpiewa kolędy?|Głos Pokolenia
@@ -14,7 +14,7 @@ Kto najczęściej mówi „zaraz”?|Ambasador Słowa Zaraz
 Kto podjada przed kolacją?|Tajny Podjadacz
 Kto najbardziej przeżywa mecze?|Trener z Kanapy
 Kto byłby najlepszym szpiegiem?|Agent 00-Karp
-Kto pierwszy by się wygadał z tajemnicy?|Radio Rodzina
+Kto pierwszy wygadałby tajemnicę?|Radio Rodzina
 Kto ma najwięcej zdjęć w telefonie?|Kustosz Galerii
 Kto najdłużej się szykuje do wyjścia?|Jeszcze Pięć Minut
 Kto rozbroiłby kłótnię przy stole?|Minister Spokoju
@@ -70,7 +70,7 @@ export const ILE=[
 ['Ile sekund ma doba?',86400,'s',''],
 ['Ile prezentów łącznie wręczono w piosence „The Twelve Days of Christmas”?',364,'','Prawie jeden na każdy dzień roku.'],
 ['W którym roku ruszyło warszawskie metro?',1995,'',''],
-['Ile starych złotych dawano za jednego nowego po denominacji w 1995?',10000,'zł',''],
+['Ile starych złotych odpowiadało jednemu nowemu po denominacji w 1995 roku?',10000,'zł',''],
 ['Ile parków narodowych jest w Polsce?',23,'',''],
 ['Ile metrów ma maraton?',42195,'m',''],
 ['Ile gwiazd jest na fladze USA?',50,'','Po jednej na każdy stan.'],
@@ -103,5 +103,5 @@ Stacja kosmiczna|kosmonauta,naukowiec,turysta miliarder,robot
 Cmentarz nocą|grabarz,duch,odważny nastolatek,czarny kot
 Zoo|opiekun małp,lew,wycieczka szkolna,sprzedawca lodów
 Studio „Rodziniady”|prowadzący,kapitan drużyny,operator kamery,publiczność`.split('\n').map(l=>{const[n,r]=l.split('|');return{n,r:r.split(/,(?! kto)/)}});
-export const PYT=['Jak często tu bywasz?','Co masz teraz na sobie?','Czy zabrałbyś tu dziecko?','Czym tu pachnie?','Ile tu się płaci?','Czy jest tu głośno?','Co tu się najczęściej psuje?','Kogo tu najbardziej nie lubisz?','Czy można tu coś zjeść?','Jak się tu dostałeś?','Co robisz, kiedy nikt nie patrzy?','Jaka pora roku tu pasuje?','Czy obowiązują tu jakieś zasady?','Po czym poznać, że czas wychodzić?'];
+export const PYT=['Jak często tu bywasz?','Jak trzeba się tu ubrać?','Czy zabrałbyś tu dziecko?','Czym tu pachnie?','Ile tu się płaci?','Czy jest tu głośno?','Co tu się najczęściej psuje?','Kogo tu najbardziej nie lubisz?','Czy można tu coś zjeść?','Jak się tu dostałeś?','Co robisz, kiedy nikt nie patrzy?','Jaka pora roku tu pasuje?','Czy obowiązują tu jakieś zasady?','Po czym poznać, że czas wychodzić?'];
 export const ZADANIA=['Zaśpiewaj refren dowolnej kolędy jak rockman.','Złóż życzenia noworoczne głosem Karpia Zdzisława.','Wymień 5 rzeczy z lodówki w 10 sekund.','Pokaż, jak wygląda ktoś z obecnych, bez słów. Reszta zgaduje.','Zatańcz przez 10 sekund bez muzyki.','Powiedz trzy komplementy osobie po lewej.','Udawaj renifera, który utknął w kominie.','Opowiedz najkrótszy żart, jaki znasz.','Wymów trzy razy szybko: „W Szczebrzeszynie chrząszcz brzmi w trzcinie”.','Zagraj na stole „Jingle Bells” tak, żeby dało się poznać.','Stój na jednej nodze, aż wszyscy zagłosują.','Zareklamuj sałatkę jarzynową jak luksusowe perfumy.','Skomentuj to, co robi osoba obok, jak komentator sportowy.','Zrób minę z najgorszego zdjęcia w dowodzie.','Wymień imiona ośmiu reniferów albo wymyśl przekonujące.','Opowiedz „Kevina” w trzech zdaniach.'];

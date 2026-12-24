@@ -15,7 +15,7 @@ input{background:#fff4dd;color:#1d2a24;padding:14px;width:100%;font-size:20px;us
 .tap{flex:1;min-height:120px;font-size:32px;color:#10231c;touch-action:none}
 .card{background:#fff4dd;color:#1d2a24;border-radius:16px;padding:16px;text-align:center}.card b{font-size:32px;line-height:1.1;display:block}.card div{font-size:18px;margin-top:6px}
 .sec{min-height:190px;background:#0a2a22;border:3px dashed #f7bf45;font-size:20px;touch-action:none}.sec b{display:block;font-size:28px;color:#f7bf45}
-canvas{background:#fffdf5;border-radius:14px;width:100%;aspect-ratio:1;max-height:52dvh;object-fit:contain;touch-action:none;align-self:center}
+canvas{background:#fffdf5;border-radius:14px;width:100%;width:min(100%,52dvh);aspect-ratio:1;flex:none;touch-action:none;align-self:center}
 #bar{display:flex;gap:8px;padding:8px 12px;background:#0a2a22}#bar button{flex:1;min-height:44px;padding:8px;font-size:16px}
 .em{grid-template-columns:repeat(6,1fr)}.em button{font-size:28px;padding:4px}small{color:#b9d2c0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}

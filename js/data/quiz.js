@@ -1,5 +1,5 @@
 // epoka|pytanie|dobra|zła|zła|zła
-export const QUIZ=`PRL|Co było potrzebne w latach 80., żeby legalnie kupić mięso w sklepie?|Kartki|Bony wakacyjne|Zaświadczenie od lekarza|Legitymacja szkolna
+export const QUIZ=`PRL|Co było potrzebne w latach 80., żeby kupić mięso w zwykłym państwowym sklepie?|Kartki|Bony wakacyjne|Zaświadczenie od lekarza|Legitymacja szkolna
 PRL|Jak popularnie nazywano Fiata 126p?|Maluch|Garbus|Ogórek|Kanciak
 PRL|W jakim sklepie płaciło się dolarami albo bonami?|Pewex|Społem|Cepelia|Składnica Harcerska
 PRL|Kto śpiewa „Małgośkę”?|Maryla Rodowicz|Irena Santor|Urszula|Zdzisława Sośnicka
@@ -15,17 +15,17 @@ Lata 90.|Do czego przy kasecie magnetofonowej służył ołówek?|Do przewijania
 Lata 90.|Czym było Tamagotchi?|Elektronicznym zwierzątkiem|Gumą do żucia|Japońską zupą|Samochodzikiem na baterie
 Lata 90.|Kto zagrał tytułową rolę w filmie „Kiler”?|Cezary Pazura|Bogusław Linda|Jerzy Stuhr|Marek Kondrat
 Lata 90.|Jak nazywała się nietrafiona nagroda w „Idź na całość”?|Zonk|Klops|Pudło|Bubel
-Lata 90.|Który zespół śpiewał „Jesteś szalona”?|Boys|Akcent|Bayer Full|Top One
+Lata 90.|Który zespół rozsławił „Jesteś szalona”?|Boys|Akcent|Bayer Full|Top One
 Lata 90.|Dokąd leci rodzina Kevina, gdy on zostaje sam w domu?|Do Paryża|Do Londynu|Na Florydę|Do Rzymu
 Lata 90.|Kto wyreżyserował „Titanica”?|James Cameron|Steven Spielberg|George Lucas|Ridley Scott
 Lata 90.|Który Pokémon był pierwszym towarzyszem Asha?|Pikachu|Charmander|Squirtle|Bulbasaur
 Lata 2000.|W jaką grę grało się na Nokii 3310?|Snake|Tetris|Pasjans|Saper
 Lata 2000.|Jaki komunikator miał ikonę żółtego słoneczka?|Gadu-Gadu|Tlen|Skype|ICQ
-Lata 2000.|Z czego składał się słynny posiłek Adama Małysza?|Bułka z bananem|Kanapka z dżemem|Ryż z jabłkami|Kiełbasa z chlebem
-Lata 2000.|Gdzie Polacy masowo szukali znajomych ze szkoły?|Nasza-Klasa|Grono|MySpace|Allegro
+Lata 2000.|Z czego składał się słynny posiłek Adama Małysza?|Z bułki z bananem|Z kanapki z dżemem|Z ryżu z jabłkami|Z kiełbasy z chlebem
+Lata 2000.|Na jakim portalu Polacy masowo szukali znajomych ze szkoły?|Nasza-Klasa|Grono|MySpace|Allegro
 Lata 2000.|W kim zakochuje się Osioł ze „Shreka”?|W Smoczycy|W Fionie|W klaczy|W Kopciuszku
 Lata 2000.|Kto śpiewał „Dragostea din tei”?|O-Zone|Eiffel 65|Las Ketchup|Crazy Town
-Lata 2000.|Do którego domu w Hogwarcie trafił Harry Potter?|Gryffindor|Slytherin|Hufflepuff|Ravenclaw
+Lata 2000.|Do którego domu w Hogwarcie trafił Harry Potter?|Do Gryffindoru|Do Slytherinu|Do Hufflepuffu|Do Ravenclawu
 Nowe czasy|Jakie było Młodzieżowe Słowo Roku 2022?|Essa|Sigma|Rel|Dzban
 Nowe czasy|Jakie było Młodzieżowe Słowo Roku 2024?|Sigma|Essa|Cringe|Śpiulkolot
 Nowe czasy|Co znaczy „rel”?|Mam tak samo|Jestem zmęczony|Idę na zakupy|To nieprawda
@@ -47,4 +47,4 @@ Nowe czasy|Z którą aplikacją połączył się TikTok w 2018 roku?|Musical.ly|
 Święta|Kto tradycyjnie przynosi prezenty dzieciom w Hiszpanii?|Trzej Królowie|Czarownica|Kot|Święta Łucja
 Święta|W którym kraju zwyczajem stało się jedzenie KFC w Boże Narodzenie?|W Japonii|W Meksyku|W Norwegii|W Egipcie
 Święta|W którym mieście dzieje się akcja pierwszych „Listów do M.”?|W Warszawie|W Krakowie|W Gdańsku|W Zakopanem
-Święta|Pod jaką rośliną całują się zakochani w święta?|Jemioła|Paproć|Choinka|Bluszcz`.split('\n').map(l=>{const[c,q,...a]=l.split('|');return{c,q,a}});
+Święta|Pod jaką rośliną całują się zakochani w święta?|Pod jemiołą|Pod paprocią|Pod choinką|Pod bluszczem`.split('\n').map(l=>{const[c,q,...a]=l.split('|');return{c,q,a}});

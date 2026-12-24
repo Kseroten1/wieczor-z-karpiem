@@ -37,24 +37,25 @@ function onMsg(c,d){
   const tid=str(d.tid,40);if(p.conn&&p.conn!==c){const o=p.conn;p.conn=null;
    // ten sam telefon w drugiej karcie: starsza karta ma się poddać, inaczej wyrzucałyby się nawzajem
    if(p.tid!==tid)net.send(o,{m:'no',t:'Gra jest otwarta w innej karcie.'});setTimeout(()=>{try{o.close()}catch{}},400)}
-  p.tid=tid;
-  p.conn=c;p.on=true;p.last=Date.now();me(p);fixPilot();if(ctx){if(!p.view)setView(p,{t:'Gra już trwa',s:'Wejdziesz do następnej.'});else tx(p,{m:'view',v:p.view})}
+  if(p.tid!==tid)p.q=0;p.tid=tid;
+  p.conn=c;p.on=true;p.last=Date.now();me(p);fixPilot();p.mic=0;if(ctx){if(!p.view||!ctx.players.includes(p))setView(p,{t:'Gra już trwa',s:'Wejdziesz do następnej.'});else tx(p,{m:'view',v:p.view})}
   presence();return}
  const p=P.find(x=>x.conn===c);if(!p)return;
- if(d.m==='mic'){if(d.on)S.hush();return}
+ if(d.m==='mic'){p.mic=d.on?Infinity:Date.now()+500;if(d.on)S.hush();return}
  if(d.m==='cmd'&&p===pilot)return cmd(d.v);
  if(d.m==='in')input(p,d)}
-function addPlayer(pid,name,emoji){const n=[0,1].map(t=>P.filter(p=>p.team===t).length);let i=0;while(P.some(p=>p.i===i))i++;const p={pid,name,emoji,team:n[0]<=n[1]?0:1,stars:0,i,on:true,conn:null};P.push(p);S.sfx('pop');
+function addPlayer(pid,name,emoji){const n=[0,1].map(t=>P.filter(p=>p.on&&p.team===t).length);let i=0;while(P.some(p=>p.i===i))i++;const p={pid,name,emoji,team:n[0]<=n[1]?0:1,stars:0,i,on:true,conn:null};P.push(p);S.sfx('pop');
  if(!ctx)S.speak(pick(LINES.join).replace('{n}',name),FAST>1);return p}
-function input(p,d){if(!p.view||d.k!==p.view.k||typeof d.id!=='string')return;
+function input(p,d){if(Number.isInteger(d.q)){if(d.q<=p.q)return;p.q=d.q}if(!p.view||d.k!==p.view.k||typeof d.id!=='string')return;
  const alts=Array.isArray(d.alts)?d.alts.slice(0,5).map(a=>str(a,120)).filter(Boolean):[];
  const inp={id:d.id,v:typeof d.v==='string'?str(d.v,120):d.v,alts};
  if(ctx)ctx._in?.(p,inp);else lobbyIn(p,inp)}
 function presence(){save();fixPilot();if(ctx){strip();ctx._pres?.()}else lobby()}
-const onClose=c=>{const p=P.find(x=>x.conn===c);if(p){p.conn=null;p.on=false;presence()}};
+const onClose=c=>{const p=P.find(x=>x.conn===c);if(p){p.conn=null;p.on=false;p.off=Date.now();presence()}};
 // telefon uśpiony lub poza zasięgiem nie wysyła pingów, więc gra przestaje na niego czekać
-if(!BOTS)setInterval(()=>{let ch=false;for(const p of P)if(p.on&&Date.now()-p.last>12000){p.on=false;ch=true}if(ch)presence()},2000);
-function cmd(v){if(v==='skip')ctx?.skip();if(v==='quit')ctx?.abort()}
+if(!BOTS)setInterval(()=>{let ch=false;for(const p of P)if(p.on&&Date.now()-p.last>12000){p.on=false;p.off=0;ch=true}if(ch)presence()},2000);
+let lastSkip=0;
+function cmd(v){if(v==='skip'){const n=Date.now();if(n-lastSkip<700/FAST)return;lastSkip=n;ctx?.skip()}if(v==='quit')ctx?.abort()}
 
 /* ---------- lobby ---------- */
 const url=()=>new URL('p.html#'+code,location.href.split(/[?#]/)[0]).href;
@@ -66,7 +67,7 @@ function lobby(){if(ctx||!code)return;document.body.classList.add('inlobby');$('
  <div class="join">${locked?'<p class="c">Pokój zamknięty dla nowych osób</p>':`<div id="qr"></div><div class="code">${code}</div><p class="c dim sm">${netOk?'Zeskanuj aparatem w telefonie':'Otwieram pokój… potrzebny internet'}</p>`}
  <div class="tm">${team(0)}${team(1)}</div><div class="row" style="gap:.5rem"><button id="mix" class="sm">Losuj drużyny</button><button id="lock" class="sm">${locked?'Otwórz pokój':'Zamknij pokój'}</button></div></div></div>`;
  if(!locked){const q=qrcode(0,'M');q.addData(url());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}
- $('#mix').onclick=()=>{shuffle(P).forEach((p,i)=>p.team=i%2);P.forEach(me);presence()};
+ $('#mix').onclick=()=>{shuffle(P).sort((a,b)=>b.on-a.on).forEach((p,i)=>p.team=i%2);P.forEach(me);presence()};
  $('#lock').onclick=()=>{locked=!locked;presence()};
  fit($('.join'));document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>launch(b.dataset.g));
  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=P.find(x=>x.i==b.dataset.p);if(!p.on)return sure(b,'Usunąć?',()=>{P=P.filter(x=>x!==p);presence()});p.team=1-p.team;me(p);presence()});
@@ -79,7 +80,7 @@ function lobbyIn(p,d){if(d.id==='mic'){S.speak(`${p.name}, słyszę: „${str(St
 // następna osoba z drużyny, z pominięciem rozłączonych
 export const nextOn=(T,ix,t)=>{const L=T[t];for(let i=0;i<L.length;i++){const p=L[ix[t]++%L.length];if(p.on)return p}return L[ix[t]++%L.length]};
 class Ctx{
- constructor(id){this.id=id;this.players=online();this.fast=FAST;this.sk=new Set;this.ab=new Set;this.dead=false;this.hint=[]}
+ constructor(id){this.id=id;this.players=P.filter(p=>p.on||Date.now()-p.last<60000);/* telefon uśpiony na chwilę też gra */this.fast=FAST;this.sk=new Set;this.ab=new Set;this.dead=false;this.hint=[]}
  get teams(){return[0,1].map(t=>this.players.filter(p=>p.team===t))}
  tn(t){return TN[t]}
  color(p){return COL[p.i%8]}
@@ -101,23 +102,26 @@ class Ctx{
  clock(sec,f){if(!sec)return()=>{};const el=$('#timer'),end=performance.now()+sec*1000/FAST;let lt=-1;el.hidden=false;const up=()=>{const l=Math.max(0,Math.ceil((end-performance.now())/1000*FAST));if(l!==lt){lt=l;el.textContent=l>=100?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:l;el.classList.toggle('low',l<=5);if(l<=5&&l>0&&FAST===1)S.sfx('tick')}if(performance.now()>=end)f()};up();const t=setInterval(up,FAST>1?20:200);return()=>{clearInterval(t);el.hidden=true}}
  // zbiera po jednej odpowiedzi od graczy; each()===false odrzuca odpowiedź
  ask(ps,mk,{time=0,each,done,after}={}){const got=new Map,t0=performance.now();ps=ps.filter(p=>P.includes(p));for(const p of ps)setView(p,mk(p));strip(got);
-  return this.gate(f=>{let gr;const chk=()=>{const o=ps.filter(p=>p.on);clearTimeout(gr);if(!o.length&&ps.length&&time)gr=setTimeout(f,5000/FAST);if(done?.(got)||(o.length?o.every(p=>got.has(p)):!time&&ps.length))f()};
+  return this.gate(f=>{let gr;const grace=p=>!p.on&&!got.has(p)&&p.off&&Date.now()-p.off<6000;const chk=()=>{const o=ps.filter(p=>p.on||grace(p));clearTimeout(gr);if(ps.some(grace))gr=setTimeout(chk,1500);else if(!o.length&&ps.length&&time)gr=setTimeout(f,5000/FAST);if(done?.(got)||(o.length?o.every(p=>got.has(p)):!time&&ps.length))f()};
    this._in=(p,d)=>{if(!ps.includes(p)||got.has(p))return;d.t=(performance.now()-t0)/1000*FAST;if(each&&each(p,d)===false)return;got.set(p,d);strip(got);setView(p,after?.(p,d)||{t:'Mam to! ✓',s:'Czekamy na resztę.'});chk()};
-   this._pres=chk;const u=this.clock(time,()=>f());if(!ps.some(p=>p.on))chk();return()=>{u();clearTimeout(gr);this._in=this._pres=null}}).then(()=>got)}
+   this._pres=chk;// kto właśnie mówi, dostaje do 5 s na dokończenie
+   const u=this.clock(time,()=>{if(performance.now()-t0<(time+5)*1000/FAST&&ps.some(p=>p.on&&p.mic>Date.now()&&!got.has(p)))return;f()});if(!ps.some(p=>p.on))chk();return()=>{u();clearTimeout(gr);this._in=this._pres=null}}).then(()=>got)}
  // surowe wejścia przez określony czas; handler dostaje stop()
  live(h,time,tick){return this.gate(f=>{this._in=(p,d)=>h(p,d,f);const u=this.clock(time,()=>f());let r,l=performance.now();if(tick){const T=n=>{r=requestAnimationFrame(T);const dt=Math.min(.05,(n-l)/1000);l=n;for(let i=0;i<Math.ceil(FAST);i++)tick(dt,f)};r=requestAnimationFrame(T)}return()=>{u();cancelAnimationFrame(r);this._in=null}})}
  async next(l='Dalej'){this._auto=true;$('#bSkip').textContent=l+' ▸';$('#bSkip').classList.add('hot');for(const p of this.players)if(p===pilot)setView(p,{t:'Gotowi?',w:[{type:'btns',id:'go',items:[{v:1,l:l+' ▸',c:'#f7bf45'}],tall:true}]});
   await this.gate(f=>{this._in=(p,d)=>{if(p===pilot&&d.id==='go')f()};const t=FAST>1?setTimeout(f,60):0;return()=>{clearTimeout(t);this._in=null;$('#bSkip').textContent='Dalej ▸'}})}
  async intro(title,rules,say){this.idle(undefined,title,'Zasady są na telewizorze.');this.stage(`<div class="rules"><h1>${esc(title)}</h1>${rules.map(r=>`<p>${esc(r)}</p>`).join('')}</div>`);this.talk(say);await this.next('Zaczynamy');S.hush()}
  // talia bez powtórek między partiami
- deck(k,arr,n){let u=[];try{u=JSON.parse(localStorage.getItem('d_'+k))||[]}catch{}let free=arr.map((_,i)=>i).filter(i=>!u.includes(i));if(free.length<n){u=[];free=arr.map((_,i)=>i)}const c=shuffle(free).slice(0,n);try{localStorage.setItem('d_'+k,JSON.stringify([...u,...c]))}catch{}return c.map(i=>arr[i])}
+ deck(k,arr,n){let u=[];try{u=JSON.parse(localStorage.getItem('t_'+k))||[]}catch{}const id=arr.map(x=>JSON.stringify(x).slice(0,90)),c=shuffle(arr.map((_,i)=>i).filter(i=>!u.includes(id[i]))).slice(0,n);
+  if(c.length<n){u=u.filter(x=>!id.includes(x));c.push(...shuffle(arr.map((_,i)=>i).filter(i=>!c.includes(i))).slice(0,n-c.length))}
+  try{localStorage.setItem('t_'+k,JSON.stringify([...u,...c.map(i=>id[i])]))}catch{}return c.map(i=>arr[i])}
  // rows: [{p,pts}] indywidualnie albo team: 0|1|-1
  async finish({rows,team,note=''}){let h='';this.idle();
   if(team!=null){if(team>=0)this.players.filter(p=>p.team===team).forEach(p=>p.stars+=2);h=`<h1 class="c ${team<0?'':'on'+team}">${team<0?'Remis!':'Wygrywają '+TN[team]+'!'}</h1>`}
   if(rows){rows=[...rows].sort((a,b)=>b.pts-a.pts);const lv=[...new Set(rows.map(r=>r.pts))];rows.forEach(r=>{const s=r.pts>0?[3,2,1][lv.indexOf(r.pts)]||0:0;r.p.stars+=s;r.s=s});
    h+=`<div class="bars">${rows.map(r=>`<div class="bar"><span>${esc(r.p.emoji)} ${esc(r.p.name)}</span><span class="dim">${Math.round(r.pts)} pkt ${esc(r.x||'')}</span><b class="gold">${'⭐'.repeat(r.s)}</b></div>`).join('')}</div>`}
   this.stage(h+(note?`<p class="c dim">${note}</p>`:''));P.forEach(me);save();S.sfx('win');
-  const w=team!=null?(team<0?null:TN[team]):rows?.[0]?.p.name;this.talk(w?this.line('win',{n:w}):this.line('tie'));await this.next('Menu gier')}}
+  const top=(rows||[]).filter(r=>r.pts>0&&r.pts===rows[0].pts).map(r=>r.p.name),w=team!=null?(team<0?null:TN[team]):top.length===1?top[0]:null;this.talk(w?this.line('win',{n:w}):top.length>1&&top.length<rows.length?`Remis na szczycie! Wygrywają: ${top.join(', ')}.`:this.line('tie'));await this.next('Menu gier')}}
 async function launch(id){if(ctx)return;const g=GAMES.find(x=>x[0]===id),on=online(),need=MIN[id]||2;
  const teams=[0,1].map(t=>on.filter(p=>p.team===t).length),big=id==='kalambury'?2:1;
  if(on.length<need)return S.speak(`Za mało graczy. Do tej gry potrzebuję co najmniej ${need} osób.`);

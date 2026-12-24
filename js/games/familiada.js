@@ -29,13 +29,16 @@ export default async c=>{
   sc[w]+=bank*MUL[r];msg=`${bank*MUL[r]} pkt dla: ${c.tn(w)}`;c.sfx('win');draw();c.idle();await c.wait(1500);
   for(let i=q.a.length-1;i>=0;i--)if(!open.has(i)){open.add(i);fresh=i;c.sfx('pop');draw();await c.wait(900)}
   await c.next(r<3?'Następna runda':'Finał')}
- const win=sc[0]===sc[1]?(Math.random()<.5?0:1):sc[0]>sc[1]?0:1;
+ let win=sc[0]>sc[1]?0:1;
+ if(sc[0]===sc[1]){c.idle(undefined,'Dogrywka!','Zaraz pojawi się przycisk.');c.stage('<h1 class="c">Remis!</h1><h2 class="c gold">Dogrywka: do finału wchodzi drużyna, która pierwsza wciśnie przycisk.</h2>');await c.say('Remis! Dogrywka. Kto pierwszy wciśnie, ten gra w finale. Uwaga… teraz!');
+  let f=null;await c.ask(c.players,()=>({t:'Dogrywka!',w:[{type:'tap',id:'buzz',l:'JA!'}]}),{time:15,done:g=>g.size>0,each(p){f??=p}});win=f?f.team:Math.random()<.5?0:1;c.sfx('buzz')}
  // finał: dwie osoby, pięć pytań na czas
  const duo=[nxt(win),nxt(win)],qs=c.deck('famf',FINAL,5),got=[[],[]];let rev=[0,0];
  const tab=m=>c.stage(`<h2 class="c"><span class="on${win}">Finał.</span> ${esc(m)}</h2><div class="board"><div class="fin">${qs.map((q,i)=>`<span>${esc(q.q)}</span>${[0,1].map(k=>{const g=got[k][i];return`<b>${rev[k]>i?`<span>${esc((g?.w||'—').slice(0,16))}</span><span>${g?.p||0}</span>`:g?'▒▒▒▒▒▒▒':'·'}</b>`}).join('')}`).join('')}</div></div>`);
  tab('');await c.say(`Finał! ${c.tn(win)}, potrzebujecie stu trzydziestu punktów. Odpowiedzi zobaczymy dopiero na końcu.`);
- for(const k of[0,1]){const p=duo[k],end=performance.now()+(k?70:60)*1000/c.fast;c.idle(c.players.filter(z=>z!==p),`Finał: gra ${p.name}`,'Cisza na planie! Bez podpowiedzi.');tab(`Odpowiada ${p.name}. Pytania są na telefonie.`);
-  await c.next(`${p.name}: start`);c.idle(c.players.filter(z=>z!==p),`Finał: gra ${p.name}`);
+ for(const k of[0,1]){const p=duo[k];c.idle(c.players.filter(z=>z!==p),`Finał: gra ${p.name}`,'Cisza na planie! Bez podpowiedzi.');tab(`Odpowiada ${p.name}. Pytania są na telefonie.`);
+  await c.next(`${p.name}: start`);const end=performance.now()+(k?70:60)*1000/c.fast; // zegar rusza dopiero po naciśnięciu startu
+  c.idle(c.players.filter(z=>z!==p),`Finał: gra ${p.name}`);
   for(const[i,q]of qs.entries()){const left=(end-performance.now())/1000*c.fast;if(left<1)break;c.hint=q.a.map(a=>a.al[0]);
    await c.ask([p],()=>SAY(q.q,`Pytanie ${i+1} z 5`),{time:left,after:()=>({t:'…'}),each(_,d){const h=best(d.alts.length?d.alts:[String(d.v)],q.a.map(a=>a.al));if(k&&h>=0&&got[0][i]?.h===h){c.sfx('bad');c.vib(p,200);c.talk(c.line('dup'));return false}got[k][i]={h,w:h>=0?q.a[h].al[0]:d.alts[0]||String(d.v),p:h>=0?q.a[h].p:0}}});tab(`Odpowiada ${p.name}`);c.sfx('pop')}}
  c.idle();await c.say('Sprawdźmy, co z tego wyszło!');let sum=0;

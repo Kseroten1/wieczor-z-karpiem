@@ -1,4 +1,4 @@
-import{esc}from'../tv.js';
+import{esc,shuffle}from'../tv.js';
 const LEN=5200,OB=['🎁','⛄','🪨','🌲'];
 export default async c=>{
  await c.intro('Wyścig sań',['Dwa przyciski: SKOK i ŚNIEŻKA.','Skacz nad bałwanami, kamieniami i drzewkami. Zderzenie mocno zwalnia.','Prezenty łap w biegu, dają przyspieszenie. Śnieżka spowalnia lidera.'],'Wyścig sań! Trzy biegi. Mandatów nie będzie, renifery nie mają prawa jazdy.');
@@ -12,7 +12,7 @@ export default async c=>{
   const st=c.stage('<canvas id="cv"></canvas>'),cv=st.querySelector('canvas');cv.width=1280;cv.height=Math.round(1280*cv.clientHeight/cv.clientWidth)||560;const g=cv.getContext('2d'),H=cv.height,h=H/N,fs=Math.min(64,h*.6);
   c.talk(c.line('race'));
   await c.live((p,d)=>{const s=by.get(p);if(!s||T<0||s.end)return;if(d.id==='j'&&s.y===0){s.vy=560;c.sfx('jump')}
-   if(d.id==='s'&&s.cd<=0){const o=S.filter(z=>z!==s&&!z.end).sort((a,b)=>b.x-a.x)[0];if(o){s.cd=6;fl.push({a:s,o,t:0})}}},100,(dt,stop)=>{
+   if(d.id==='s'&&s.cd<=0){const o=shuffle(S.filter(z=>z!==s&&!z.end)).sort((a,b)=>b.x-a.x)[0];if(o){s.cd=6;fl.push({a:s,o,t:0})}}},100,(dt,stop)=>{
    T+=dt;if(T>=0&&!said){said=true;c.sfx('buzz')}
    if(T>0)for(const s of S){if(s.end)continue;s.cd-=dt;s.boost=Math.max(0,s.boost-dt);s.slow=Math.max(0,s.slow-dt);const max=s.slow?70:s.boost?270:190;s.v+=(max-s.v)*Math.min(1,dt*3);s.x+=s.v*dt;
     if(s.y>0||s.vy>0){s.y+=s.vy*dt;s.vy-=1500*dt;if(s.y<=0){s.y=0;s.vy=0}}
