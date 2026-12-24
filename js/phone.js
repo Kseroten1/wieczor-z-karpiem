@@ -25,6 +25,28 @@ function onMsg(d){
  else if(d.m==='no'){net.stop();$('#net').hidden=true;$('#bar').hidden=true;V.replaceChildren(el('h1',{},d.t),el('button',{onclick(){location.reload()}},'Spróbuj ponownie'))}}
 function send(id,v,alts){net?.send({m:'in',k:view.k,id,v,alts})}
 
+// Jedno wspólne rozpoznawanie na całą stronę. iPhone potrafi nie obsłużyć kolejnych obiektów, a każdy telefon
+// odrzuca start, dopóki poprzednia sesja się nie zamknie, więc czekamy na koniec i w razie czego ponawiamy.
+let R=null,live=false,freed=null,busy=null,later=null;
+function listen({onText,onDone}){
+ let over=false,run=0,tries=0,got=false,quiet,watch,err='';
+ const finish=()=>{if(over)return;over=true;run++;clearTimeout(quiet);clearTimeout(watch);if(live)try{R.abort()}catch{}onDone(got?'':err)};
+ const again=fresh=>{if(over)return;run++;clearTimeout(watch);if(++tries>3){err=err||'start';return finish()}
+  if(fresh){const o=R;R=null;live=false;try{o?.abort()}catch{}}else if(live)try{R.abort()}catch{}
+  setTimeout(go,300)};
+ const arm=ms=>{clearTimeout(quiet);quiet=setTimeout(stop,ms)};
+ const stop=()=>{try{R?.stop()}catch{}const n=run;clearTimeout(quiet);quiet=setTimeout(()=>{if(n===run)finish()},700)};
+ function go(){if(over)return;const n=++run,t0=Date.now();let begun=false;if(!R){R=new SR();R.lang='pl-PL';R.interimResults=true;R.maxAlternatives=5;R.continuous=false}const r=R;
+  r.onstart=r.onaudiostart=()=>{begun=true};
+  r.onresult=e=>{if(n!==run||over)return;begun=true;const res=[...e.results];if(!res.length)return;const last=res[res.length-1],pre=res.slice(0,-1).map(x=>x[0].transcript).join(' ').trim(),alts=[...last].map(a=>(a.transcript.trim().toLowerCase().startsWith(pre.toLowerCase())?a.transcript:pre+' '+a.transcript).trim()).filter(Boolean).slice(0,5);if(alts.length){got=true;onText(alts)}arm(last.isFinal?700:1500)};
+  r.onerror=e=>{if(n!==run||over)return;err=e.error||'?';if(/not-allowed|service|language|network|audio-capture/.test(err))return finish();if(err==='aborted'&&!got)setTimeout(()=>{if(n===run)again(tries>0)},250)};
+  r.onend=()=>{if(R===r){live=false;freed?.()}if(n!==run||over)return;if(!got&&err!=='no-speech'&&Date.now()-t0<1500)again(tries>0);else finish()};
+  clearTimeout(watch);watch=setTimeout(()=>{if(n===run&&!begun&&!got)again(true)},2500);
+  try{r.start();live=true}catch{live=true;again(tries>0)}}
+ // poprzednia sesja jeszcze trwa: zamknij ją i poczekaj, najwyżej 0,6 s
+ if(live){let once=false;const w=setTimeout(()=>next(true),600),next=x=>{if(once)return;once=true;clearTimeout(w);freed=null;if(x){R=null;live=false}go()};freed=()=>setTimeout(next,60,false);try{R.abort()}catch{}}else go();
+ arm(9000);return{stop,cancel(){over=true;run++;clearTimeout(quiet);clearTimeout(watch);if(live)try{R?.abort()}catch{}}}}
+
 function mic(id,W){
  const heard=el('div',{class:'heard'}),inp=el('input',{placeholder:W.ph||(W.type==='num'?'albo wpisz liczbę':'albo napisz'),inputMode:W.type==='num'?'decimal':'text',maxLength:80,autocomplete:'off',enterKeyHint:'send'});
  const go=()=>{const x=inp.value.trim();if(x){send(id,x,[x]);inp.value='';inp.blur()}};
@@ -32,14 +54,14 @@ function mic(id,W){
  const form=el('div',{class:'f'},inp,el('button',{onclick:go},'Wyślij'));
  if(!SR)return[el('p',{},'Dotknij pola i użyj 🎤 na klawiaturze albo napisz.'),form];
  const b=el('button',{class:'mic'},'🎤 Dotknij i mów');let rec=null;
- b.onclick=()=>{if(rec)return rec.stop();
-  let alts=[],quiet,done=false;const r=rec=new SR();r.lang='pl-PL';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
-  const end=()=>{if(done)return;done=true;clearTimeout(quiet);rec=null;stopMic=()=>{};b.classList.remove('on');b.textContent='🎤 Dotknij i mów';net.send({m:'mic',on:0});if(alts.length){heard.textContent='„'+alts[0]+'”';send(id,alts[0],alts)}else if(!heard.textContent)heard.textContent='Nic nie słyszę, spróbuj jeszcze raz.'};
-  stopMic=()=>{done=true;clearTimeout(quiet);try{r.abort()}catch{}rec=null;net.send({m:'mic',on:0})};
-  const arm=ms=>{clearTimeout(quiet);quiet=setTimeout(()=>{try{r.stop()}catch{}setTimeout(end,700)},ms)};
-  r.onresult=e=>{const res=[...e.results],last=res[res.length-1],pre=res.slice(0,-1).map(x=>x[0].transcript).join(' ').trim();alts=[...last].map(a=>(a.transcript.trim().toLowerCase().startsWith(pre.toLowerCase())?a.transcript:pre+' '+a.transcript).trim()).filter(Boolean).slice(0,5);heard.textContent=alts[0]||'';arm(last.isFinal?700:1500)};
-  r.onerror=e=>{if(/not-allowed|service|language/.test(e.error)){heard.textContent='Mikrofon jest zablokowany. Zezwól na niego albo użyj 🎤 na klawiaturze.';b.hidden=true}else if(e.error==='network')heard.textContent='Rozpoznawanie mowy nie ma internetu. Napisz odpowiedź.'};
-  r.onend=end;heard.textContent='';b.classList.add('on');b.textContent='Słucham… dotknij, gdy skończysz';net.send({m:'mic',on:1});arm(8000);try{r.start()}catch{end()}};
+ const off=()=>{rec=null;busy=null;if(later)setTimeout(()=>{if(later&&!busy)render(later)},1500);stopMic=()=>{};b.classList.remove('on');b.textContent='🎤 Dotknij i mów';net.send({m:'mic',on:0})};
+ b.onclick=()=>{if(rec)return rec.stop();busy=id;let alts=[];heard.textContent='';b.classList.add('on');b.textContent='Słucham… dotknij, gdy skończysz';net.send({m:'mic',on:1});
+  rec=listen({onText(a){alts=a;heard.textContent=a[0]},onDone(err){off();
+   if(alts.length){heard.textContent='„'+alts[0]+'”';send(id,alts[0],alts)}
+   else if(/not-allowed|service|language/.test(err)){heard.textContent='Mikrofon jest zablokowany. Zezwól na niego albo użyj 🎤 na klawiaturze.'}
+   else if(err==='network')heard.textContent='Rozpoznawanie mowy nie ma internetu. Napisz odpowiedź.';
+   else heard.textContent='Nic nie słyszę, spróbuj jeszcze raz albo użyj 🎤 na klawiaturze.'+(err&&err!=='no-speech'?' (kod: '+err+')':'')}});
+  if(rec)stopMic=()=>{rec?.cancel();off()}};
  return[b,heard,form]}
 function draw(W){const c=el('canvas',{width:600,height:600}),x=c.getContext('2d');x.lineWidth=7;x.lineCap=x.lineJoin='round';let buf=[],col='#1b1b1b',on=false,px,py,first;
  const pos=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*1000)/1000,Math.round((e.clientY-r.top)/r.height*1000)/1000]};
@@ -60,6 +82,8 @@ function widget(W){
  if(W.type==='draw')return draw(W);
  if(W.type==='secret'){const b=el('button',{class:'sec'}),hide=()=>b.replaceChildren('🤫 Przytrzymaj, żeby podejrzeć');hide();b.onpointerdown=e=>{e.preventDefault();b.replaceChildren(el('b',{},W.big),W.text||'')};b.onpointerup=b.onpointerleave=b.onpointercancel=hide;return[b]}
  return[]}
-function render(v){stopMic();stopMic=()=>{};view=v;V.replaceChildren(...[v.t&&el('h1',{},v.t),v.s&&el('p',{},v.s),...(v.w||[]).flatMap(widget)].filter(Boolean));V.scrollTop=0}
+function render(v){
+ if(busy&&view&&(v.w||[]).some(w=>w.id===busy&&(w.type==='mictest'||(/say|num/.test(w.type)&&v.t===view.t&&v.s===view.s)))){view=later=v;return} // nie przerywaj mówienia odświeżeniem tego samego ekranu
+ later=null;busy=null;stopMic();stopMic=()=>{};view=v;V.replaceChildren(...[v.t&&el('h1',{},v.t),v.s&&el('p',{},v.s),...(v.w||[]).flatMap(widget)].filter(Boolean));V.scrollTop=0}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 start();
