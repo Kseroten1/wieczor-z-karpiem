@@ -20,7 +20,7 @@ export function fit(b=$('#stage')){const k=[...b.children].filter(e=>!e.matches(
 /* ---------- gracze ---------- */
 const tx=(p,m)=>{if(p.conn)net.send(p.conn,m)};
 const online=()=>P.filter(p=>p.on);
-function setView(p,v){p.key=(p.key||0)+1;p.view={...v,k:p.key};tx(p,{m:'view',v:p.view})}
+function setView(p,v){p.lv=null;p.key=(p.key||0)+1;p.view={...v,k:p.key};tx(p,{m:'view',v:p.view})}
 const me=p=>tx(p,{m:'me',name:p.name,emoji:p.emoji,stars:p.stars,team:p.team});
 function bars(){for(const p of P)tx(p,{m:'bar',b:p===pilot&&ctx?[{v:'skip',l:'Dalej ▸'},{v:'quit',l:'Menu gier',ask:'Przerwać tę grę?'}]:[]})}
 function fixPilot(){if(!pilot?.on)pilot=online()[0]||null;bars()}
@@ -29,12 +29,15 @@ function strip(ok){$('#strip').innerHTML=ctx?P.map(p=>`<span class="pl t${p.team
 const str=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
 function onMsg(c,d){
  const w=P.find(x=>x.conn===c);if(w){w.last=Date.now();if(!w.on){w.on=true;presence()}}
- if(d.m==='ping'){net.send(c,{m:'pong'});return}
+ if(d.m==='ping'){net.send(c,{m:w?'pong':'who'});return}
  if(d.m==='join'){const pid=str(d.pid,40);if(pid.length<10)return;let p=P.find(x=>x.pid===pid);
   if(!p){if(locked)return net.send(c,{m:'no',t:'Pokój jest zamknięty.'});if(P.length>=8)return net.send(c,{m:'no',t:'Pokój jest pełny (8 osób).'});
    p=addPlayer(pid,str(d.name,14)||'Gość',str(d.emoji,8)||'🎄')}
   else if(!ctx){p.name=str(d.name,14)||p.name;p.emoji=str(d.emoji,8)||p.emoji}
-  if(p.conn&&p.conn!==c){const o=p.conn;p.conn=null;try{o.close()}catch{}}
+  const tid=str(d.tid,40);if(p.conn&&p.conn!==c){const o=p.conn;p.conn=null;
+   // ten sam telefon w drugiej karcie: starsza karta ma się poddać, inaczej wyrzucałyby się nawzajem
+   if(p.tid!==tid)net.send(o,{m:'no',t:'Gra jest otwarta w innej karcie.'});setTimeout(()=>{try{o.close()}catch{}},400)}
+  p.tid=tid;
   p.conn=c;p.on=true;p.last=Date.now();me(p);fixPilot();if(ctx){if(!p.view)setView(p,{t:'Gra już trwa',s:'Wejdziesz do następnej.'});else tx(p,{m:'view',v:p.view})}
   presence();return}
  const p=P.find(x=>x.conn===c);if(!p)return;
@@ -66,12 +69,15 @@ function lobby(){if(ctx||!code)return;document.body.classList.add('inlobby');$('
  $('#mix').onclick=()=>{shuffle(P).forEach((p,i)=>p.team=i%2);P.forEach(me);presence()};
  $('#lock').onclick=()=>{locked=!locked;presence()};
  fit($('.join'));document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>launch(b.dataset.g));
- document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=P.find(x=>x.i==b.dataset.p);if(!p.on&&confirm(`Usunąć gracza ${p.name}?`)){P=P.filter(x=>x!==p)}else p.team=1-p.team;me(p);presence()});
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=P.find(x=>x.i==b.dataset.p);if(!p.on)return sure(b,'Usunąć?',()=>{P=P.filter(x=>x!==p);presence()});p.team=1-p.team;me(p);presence()});
  for(const p of online()){const tb={type:'btns',id:'team',cols:2,once:false,items:TN.map((l,v)=>({v,l:(p.team===v?'✓ ':'')+l,c:['#f2715b','#6fb4f2'][v]}))};
-  setView(p,p===pilot?{t:'Masz pilota! Wybierz grę',w:[{type:'btns',id:'game',once:false,items:GAMES.map(g=>({v:g[0],l:g[1]+' '+g[2]}))},{type:'info',text:'Twoja drużyna:'},tb]}:{t:'Jesteś w grze!',s:`Grę wybiera ${pilot?.name||'pilot'}. Możesz zmienić drużynę:`,w:[tb]})}}
-function lobbyIn(p,d){if(d.id==='team'&&(d.v===0||d.v===1)){p.team=d.v;me(p);presence()}else if(d.id==='game'&&p===pilot&&GAMES.some(g=>g[0]===d.v))launch(d.v)}
+  const mt={type:'mictest',id:'mic'};const nv=(p===pilot?{t:'Masz pilota! Wybierz grę',w:[{type:'btns',id:'game',once:false,items:GAMES.map(g=>({v:g[0],l:g[1]+' '+g[2]}))},{type:'info',text:'Twoja drużyna:'},tb,mt]}:{t:'Jesteś w grze!',s:`Grę wybiera ${pilot?.name||'pilot'}. Możesz zmienić drużynę:`,w:[tb,mt]}),sig=JSON.stringify(nv);
+  if(p.lv===sig&&p.lc===p.conn)continue;setView(p,nv);p.lv=sig;p.lc=p.conn}}
+function lobbyIn(p,d){if(d.id==='mic'){S.speak(`${p.name}, słyszę: „${str(String(d.v),60)}”. Mikrofon działa!`,FAST>1);return}if(d.id==='team'&&(d.v===0||d.v===1)){p.team=d.v;me(p);presence()}else if(d.id==='game'&&p===pilot&&GAMES.some(g=>g[0]===d.v))launch(d.v)}
 
 /* ---------- silnik gry ---------- */
+// następna osoba z drużyny, z pominięciem rozłączonych
+export const nextOn=(T,ix,t)=>{const L=T[t];for(let i=0;i<L.length;i++){const p=L[ix[t]++%L.length];if(p.on)return p}return L[ix[t]++%L.length]};
 class Ctx{
  constructor(id){this.id=id;this.players=online();this.fast=FAST;this.sk=new Set;this.ab=new Set;this.dead=false;this.hint=[]}
  get teams(){return[0,1].map(t=>this.players.filter(p=>p.team===t))}
@@ -95,9 +101,9 @@ class Ctx{
  clock(sec,f){if(!sec)return()=>{};const el=$('#timer'),end=performance.now()+sec*1000/FAST;let lt=-1;el.hidden=false;const up=()=>{const l=Math.max(0,Math.ceil((end-performance.now())/1000*FAST));if(l!==lt){lt=l;el.textContent=l>=100?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:l;el.classList.toggle('low',l<=5);if(l<=5&&l>0&&FAST===1)S.sfx('tick')}if(performance.now()>=end)f()};up();const t=setInterval(up,FAST>1?20:200);return()=>{clearInterval(t);el.hidden=true}}
  // zbiera po jednej odpowiedzi od graczy; each()===false odrzuca odpowiedź
  ask(ps,mk,{time=0,each,done,after}={}){const got=new Map,t0=performance.now();ps=ps.filter(p=>P.includes(p));for(const p of ps)setView(p,mk(p));strip(got);
-  return this.gate(f=>{const chk=()=>{const o=ps.filter(p=>p.on);if(done?.(got)||(o.length?o.every(p=>got.has(p)):!time&&ps.length))f()};
+  return this.gate(f=>{let gr;const chk=()=>{const o=ps.filter(p=>p.on);clearTimeout(gr);if(!o.length&&ps.length&&time)gr=setTimeout(f,5000/FAST);if(done?.(got)||(o.length?o.every(p=>got.has(p)):!time&&ps.length))f()};
    this._in=(p,d)=>{if(!ps.includes(p)||got.has(p))return;d.t=(performance.now()-t0)/1000*FAST;if(each&&each(p,d)===false)return;got.set(p,d);strip(got);setView(p,after?.(p,d)||{t:'Mam to! ✓',s:'Czekamy na resztę.'});chk()};
-   this._pres=chk;const u=this.clock(time,()=>f());return()=>{u();this._in=this._pres=null}}).then(()=>got)}
+   this._pres=chk;const u=this.clock(time,()=>f());if(!ps.some(p=>p.on))chk();return()=>{u();clearTimeout(gr);this._in=this._pres=null}}).then(()=>got)}
  // surowe wejścia przez określony czas; handler dostaje stop()
  live(h,time,tick){return this.gate(f=>{this._in=(p,d)=>h(p,d,f);const u=this.clock(time,()=>f());let r,l=performance.now();if(tick){const T=n=>{r=requestAnimationFrame(T);const dt=Math.min(.05,(n-l)/1000);l=n;for(let i=0;i<Math.ceil(FAST);i++)tick(dt,f)};r=requestAnimationFrame(T)}return()=>{u();cancelAnimationFrame(r);this._in=null}})}
  async next(l='Dalej'){this._auto=true;$('#bSkip').textContent=l+' ▸';$('#bSkip').classList.add('hot');for(const p of this.players)if(p===pilot)setView(p,{t:'Gotowi?',w:[{type:'btns',id:'go',items:[{v:1,l:l+' ▸',c:'#f7bf45'}],tall:true}]});
@@ -121,7 +127,9 @@ async function launch(id){if(ctx)return;const g=GAMES.find(x=>x[0]===id),on=onli
  c.dead=true;S.hush();ctx=null;bars();$('#timer').hidden=true;lobby();save();if(err)S.speak('Coś mi się zacięło w płetwach. Wracamy do menu.')}
 
 /* ---------- start ---------- */
-$('#bSkip').onclick=()=>ctx?.skip();$('#bMenu').onclick=()=>{if(confirm('Przerwać tę grę i wrócić do menu?'))ctx?.abort()};
+$('#bSkip').onclick=()=>ctx?.skip();// bez okien confirm(): wyrzucałyby z pełnego ekranu i zatrzymywały grę
+const sure=(b,t,fn)=>{if(b.dataset.sure){delete b.dataset.sure;return fn()}const o=b.innerHTML;b.dataset.sure=1;b.textContent=t;setTimeout(()=>{if(b.dataset.sure){delete b.dataset.sure}b.innerHTML=o},3000)};
+$('#bMenu').onclick=e=>sure(e.currentTarget,'Na pewno?',()=>ctx?.abort());
 $('#bFull').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
 let mu=false;$('#bSnd').onclick=e=>{mu=!mu;S.setMuted(mu);e.target.textContent=mu?'🔇':'🔊'};
 addEventListener('keydown',e=>{if(ctx&&!e.repeat&&(e.key===' '||e.key==='ArrowRight'||e.key==='PageDown')&&e.target.tagName!=='BUTTON'){e.preventDefault();ctx.skip()}});
@@ -133,6 +141,8 @@ $('#stage').innerHTML=`<h1 class="c" style="font-size:6rem">Wieczór z Karpiem</
 setTimeout(()=>S.watchVoice((ok,name)=>{const e=$('#glos');if(e)e.innerHTML=ok?'<span class="dim">Głos Karpia: Marek ✓</span>':`<span class="gold">Ta przeglądarka nie ma głosu Marek${name?', Karp zabrzmi jak automat':', Karp będzie tylko pisał'}.<br>Otwórz tę stronę w Microsoft Edge.</span>`}),1500);
 $('#go').onclick=async()=>{S.unlock();if(!BOTS)document.documentElement.requestFullscreen?.().catch(()=>{});
  const old=store.get('room');if(old?.code){code=old.code;locked=old.locked;P=old.P.map(p=>({...p,on:false,conn:null}))}else code=newCode();
- if(BOTS){const b=await import('./bots.js');b.default(BOTS,{addPlayer,input,P:()=>P,cmd,FAST,hint:()=>ctx?.hint||[]});fixPilot();window.__launch=launch;window.__state=()=>({ctx:!!ctx,P:P.map(p=>({n:p.name,s:p.stars}))})}
- else net=hostNet({code,onMsg,onClose,onState(s){netOk=s==='ok';if(!ctx)lobby()}});
- save();lobby();S.playMusic();setTimeout(()=>S.speak(pick(LINES.hello),FAST>1),500)};
+ if(BOTS){const b=await import('./bots.js');b.default(BOTS,{addPlayer,input,presence,P:()=>P,cmd,FAST,hint:()=>ctx?.hint||[]});fixPilot();window.__launch=launch;window.__state=()=>({ctx:!!ctx,P:P.map(p=>({n:p.name,s:p.stars}))})}
+ else net=hostNet({code,onMsg,onClose,onState(s){const o=s==='ok';if(o===netOk)return;netOk=o;if(!ctx)lobby()}});
+ save();lobby();S.playMusic();
+ // wszystkie gry od razu do pamięci: później start gry nie zależy od internetu
+ Promise.all(GAMES.map(g=>import(`./games/${g[0]}.js`))).then(()=>window.__ready=1).catch(()=>{});setTimeout(()=>S.speak(pick(LINES.hello),FAST>1),500)};

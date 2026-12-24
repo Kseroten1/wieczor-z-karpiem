@@ -1,10 +1,10 @@
-import{WORDS}from'../data/slowa.js';import{best}from'../match.js';import{esc,shuffle}from'../tv.js';
+import{WORDS}from'../data/slowa.js';import{best}from'../match.js';import{esc,shuffle,nextOn}from'../tv.js';
 const R=[['Opisywanie','Mów, co chcesz, ale nie zakazane słowa',50],['Rysowanie','Rysujesz palcem na telefonie, obraz jest na telewizorze',65],['Jedno słowo','Na każde hasło tylko jedno słowo',45],['Pokazywanie','Ani słowa, samo ciało',60]];
 export default async c=>{
  await c.intro('Kalambury',['Hasło widzi na telefonie tylko prowadzący (i rywale, żeby pilnować).','Drużyna krzyczy odpowiedzi albo mówi je do telefonu, wtedy punkt wpada sam.','Cztery rundy: opisz, narysuj, jedno słowo, pokaż.'],'Kalambury! Zdejmijcie z ławy szklanki, będzie machanie rękami.');
  const T=c.teams,sc=[0,0],ix=[0,0],all=c.deck('kal',WORDS,40);let fresh=0,used=[];
  for(let r=0;r<4;r++){let pool=r<2?null:shuffle(used);
-  for(const t of r%2?[1,0]:[0,1]){const p=T[t][ix[t]++%T[t].length],mates=T[t].filter(z=>z!==p),opp=T[1-t];let pts=0,W,ctxd;
+  for(const t of r%2?[1,0]:[0,1]){const p=nextOn(T,ix,t),mates=T[t].filter(z=>z!==p),opp=T[1-t];let pts=0,W,ctxd;
    c.idle(undefined,`${p.name}: ${R[r][0]}`,R[r][1]);
    c.stage(`<p class="c dim">Runda ${r+1}: ${R[r][0]}</p><h1 class="c">${esc(p.name)} <span class="on${t}">(${c.tn(t)})</span></h1><h2 class="c">${R[r][1]}</h2><p class="c big">${sc[0]} : ${sc[1]}</p>`);
    c.talk(c.line('kal'+r,{n:p.name}));await c.next(p.name+': start');c.hush();

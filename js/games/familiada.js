@@ -1,8 +1,8 @@
-import{Q,FINAL}from'../data/familiada.js';import{best}from'../match.js';import{esc}from'../tv.js';
+import{Q,FINAL}from'../data/familiada.js';import{best}from'../match.js';import{esc,nextOn}from'../tv.js';
 const SAY=(q,s)=>({t:q,s,w:[{type:'say',id:'say'}]});
 export default async c=>{
  await c.intro('Rodziniada',['Zgadujecie najpopularniejsze odpowiedzi.','Pojedynek: kto pierwszy wciśnie przycisk, ten odpowiada do telefonu.','Trzy pudła i rywale mogą przejąć punkty.'],'Rodziniada! Pytania ułożył Karp, więc proszę o reklamacje na piśmie.');
- const T=c.teams,sc=[0,0],ix=[0,0],MUL=[1,1,2,3],nxt=t=>T[t][ix[t]++%T[t].length];
+ const T=c.teams,sc=[0,0],ix=[0,0],MUL=[1,1,2,3],nxt=t=>nextOn(T,ix,t);
  for(const[r,q]of c.deck('fam',Q,4).entries()){
   const open=new Set,ans=q.a.map(a=>a.al);let bank=0,x=0,ctl=null,fresh=-1,msg='';
   const draw=()=>c.stage(`<h2 class="c">${esc(q.q)}</h2><div class="fam">${[0,1].map(t=>`<div class="tsc ${ctl===t?'act':''}" style="order:${t*2}"><span class="on${t}">${c.tn(t)}</span><b>${sc[t]}</b></div>`).join('')}<div class="board" style="order:1;width:auto">${q.a.map((a,i)=>`<div class="${i===fresh?'new':''}"><span>${i+1}. ${open.has(i)?esc(a.al[0]):'.'.repeat(24)}</span><span>${open.has(i)?a.p:'--'}</span></div>`).join('')}<div><span>SUMA${MUL[r]>1?' ×'+MUL[r]:''}</span><span>${bank}</span></div></div></div><div class="xs c">${'✗ '.repeat(x)}</div><p class="c gold">${esc(msg)}</p>`);

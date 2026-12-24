@@ -14,7 +14,9 @@ export function speak(t,fast){hush();if(!isMarek())pickVoice();const id=talkId;b
  return new Promise(res=>{let ok=false;const end=()=>{if(ok)return;ok=true;clearTimeout(to);if(id===talkId)body.classList.remove('talk');res()};
   const read=900+t.length*55;let to=setTimeout(end,voice&&!muted?3000+t.length*105:read);body.classList.add('talk');
   if(!voice||muted)return;
-  const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.lang='pl-PL';u.rate=1.05;u.onend=end;u.onerror=()=>{if(id===talkId){clearTimeout(to);to=setTimeout(end,read)}else end()};window.__u=u;speechSynthesis.speak(u)})}
+  const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.lang='pl-PL';u.rate=1.05;u.onend=end;u.onerror=()=>{if(id===talkId&&!ok){clearTimeout(to);to=setTimeout(end,read)}else end()};let on=false;u.onstart=()=>{on=true};
+  // lektor online czasem milczy: po 2,5 s zostaje sam dymek i gra idzie dalej
+  setTimeout(()=>{if(!on&&!ok&&id===talkId){speechSynthesis.cancel();clearTimeout(to);to=setTimeout(end,Math.max(300,read-2500))}},2500);window.__u=u;speechSynthesis.resume();speechSynthesis.speak(u)})}
 function note(f,t,d,type='triangle',g=.16){if(!ac||muted)return;const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}
 export function sfx(n){if(!ac||muted)return;const t=ac.currentTime,s=(a,st,d,ty,g)=>a.forEach((f,i)=>note(f,t+i*st,d,ty,g));
  ({ok:()=>s([880,1319],.09,.4),bad:()=>s([150,110],.16,.35,'sawtooth',.14),tick:()=>note(1200,t,.05,'square',.04),buzz:()=>s([392,523],.07,.25,'square',.09),win:()=>s([523,659,784,1047,784,1047],.13,.45),pop:()=>note(620,t,.12),jump:()=>s([420,620],.05,.1,'triangle',.06),hit:()=>note(95,t,.25,'sawtooth',.12),roll:()=>s([300,360,300,380,320,420],.07,.06,'square',.05)}[n]||(()=>{}))()}
