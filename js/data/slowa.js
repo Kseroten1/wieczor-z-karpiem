@@ -78,4 +78,54 @@ skarpety|stopy,buty,prezent,para
 kolejka|czekać,sklep,stać,ostatni
 wróżka|przyszłość,kula,karty,zęby
 lunatyk|spać,chodzić,noc,księżyc
-kulig|sanie,konie,śnieg,ognisko`.split('\n').map(l=>{const[w,t]=l.split('|');return{w,t:t.split(',')}});
+kulig|sanie,konie,śnieg,ognisko
+oscypek|ser,góral,Zakopane,owca
+latawiec|wiatr,sznurek,latać,niebo
+parasol|deszcz,mokry,rozłożyć,pogoda
+drabina|szczebel,wchodzić,wysoko,strażak
+grzebień|włosy,czesać,zęby,fryzura
+namiot|spać,biwak,śledzie,las
+latarka|światło,ciemno,bateria,świecić
+huśtawka|plac zabaw,bujać,dzieci,deska
+winda|piętro,przycisk,schody,jechać
+pralka|pranie,ubrania,proszek,wirować
+żelazko|prasować,koszula,gorące,deska
+budzik|rano,dzwonić,wstawać,zegar
+wąsy|twarz,golić,broda,nos
+krawat|szyja,koszula,garnitur,wiązać
+kapcie|stopy,dom,buty,gość
+piżama|spać,łóżko,noc,ubranie
+kąpiel|wanna,woda,piana,myć
+jajecznica|jajko,patelnia,śniadanie,smażyć
+naleśniki|patelnia,ciasto,dżem,podrzucać
+lody|zimne,wafelek,lato,gałka
+wata cukrowa|patyk,odpust,słodka,różowa
+popcorn|kino,kukurydza,strzelać,sól
+spaghetti|makaron,sos,Włochy,widelec
+kaktus|kolce,pustynia,roślina,doniczka
+krokodyl|zęby,zielony,Nil,gad
+słoń|trąba,uszy,duży,Afryka
+małpa|banan,drzewo,zoo,goryl
+bocian|gniazdo,żaby,dzieci,dziób
+ślimak|wolny,muszla,rogi,sałata
+żółw|skorupa,wolny,stary,pancerz
+kogut|kura,piać,rano,grzebień
+pająk|sieć,nogi,bać się,mucha
+komar|gryźć,krew,lato,swędzieć
+motyl|skrzydła,gąsienica,kwiat,kolorowy
+dinozaur|wymarły,gad,wielki,Park Jurajski
+smok wawelski|Kraków,ogień,zamek,szewczyk
+syrena|ogon,morze,Warszawa,ryba
+duch|prześcieradło,straszyć,zamek,biały
+czarownica|miotła,kocioł,czary,kapelusz
+pirat|statek,opaska,papuga,skarb
+rycerz|zbroja,miecz,koń,zamek
+baletnica|tańczyć,palce,spódniczka,scena
+perkusja|bębny,pałeczki,zespół,rytm
+karaoke|śpiewać,mikrofon,tekst,piosenka
+kręgle|kula,tor,zbić,buty
+kajak|wiosło,rzeka,woda,płynąć
+sanki|śnieg,górka,zjeżdżać,zima
+kolędnicy|gwiazda,śpiewać,chodzić,przebranie
+pierwsza gwiazdka|niebo,wigilia,wypatrywać,kolacja
+dziadek do orzechów|łupać,balet,skorupka,żołnierz`.split('\n').map(l=>{const[w,t]=l.split('|');return{w,t:t.split(',')}});

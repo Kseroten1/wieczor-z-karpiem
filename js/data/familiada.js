@@ -27,6 +27,18 @@ Co robi pies albo kot w Wigilię?|Żebrze przy stole,żebra,żebranie,prosi o je
 Co kupuje się w ostatniej chwili przed świętami?|Prezenty,prezent:33|Majonez:18|Chleb,pieczywo:17|Papier do pakowania,papier,papier ozdobny:14|Choinka:10|Karp,ryba:8
 Podaj coś, co robisz po cichu, żeby nikt nie słyszał.|Podjadam,jem,jedzenie:32|Wracam do domu,wracam w nocy,wracam:21|Puszczam bąka,bąk,pierdzę:17|Rozmawiam przez telefon,rozmawiam,plotkuję:12|Płaczę:10|Śpiewam:8
 Czego nie wypada robić przy stole?|Bekać,bekanie:29|Mówić z pełną buzią,mówić z pełnymi ustami,pełna buzia,pełne usta:22|Patrzeć w telefon,telefon:19|Mlaskać,mlaskanie,siorbać:14|Dłubać w nosie,dłubanie w nosie,nos:10|Przeklinać,przekleństwa,kłócić się:6
+Co ludzie robią podczas długiej jazdy samochodem?|Słuchają muzyki,muzyka,radio,słuchają radia,śpiewają:33|Śpią,spanie,drzemka,drzemią:24|Rozmawiają,rozmowa,gadają:17|Jedzą kanapki,kanapki,jedzenie,jedzą,przekąski:12|Patrzą przez okno,okno,widoki,podziwiają widoki:8|Pytają „daleko jeszcze?”,daleko jeszcze,kiedy dojedziemy,pytają czy daleko:6
+Co robisz, gdy goście dzwonią, że będą za pięć minut?|Sprzątam,sprzątanie,odkurzam,chowam bałagan:39|Przebieram się,ubieram się,przebranie,zmieniam ubranie:21|Nastawiam wodę,czajnik,robię herbatę,herbata,kawa:15|Szukam czegoś do jedzenia,jedzenie,szykuję jedzenie,przekąski,ciastka:11|Udaję nieobecność,udaję że mnie nie ma,nie otwieram,gaszę światło:8|Panikuję,panika,stresuję się:6
+Co naprawdę jest w babcinym pudełku po ciastkach?|Nici,igły,igła,przybory do szycia,szycie:41|Guziki,guzik,guziczki:24|Ciastka,ciasteczka,herbatniki:12|Zdjęcia,fotografie,stare zdjęcia:10|Leki,lekarstwa,tabletki:7|Pocztówki,kartki,listy,pamiątki:6
+Co ludzie robią na weselu?|Tańczą,taniec,tańce:36|Jedzą,jedzenie,rosół,obiad:22|Wznoszą toasty,toast,piją,wódka,alkohol:17|Śpiewają,śpiew,gorzko gorzko,krzyczą gorzko:10|Robią zdjęcia,zdjęcia,fotki,selfie:9|Plotkują,plotki,rozmawiają,obgadują:6
+O co mama pyta przez telefon?|O jedzenie,jedzenie,czy coś jadłem,czy jadłam,obiad:34|O przyjazd,kiedy przyjedziesz,kiedy wpadniesz,kiedy będziesz:25|O zdrowie,zdrowie,jak się czujesz,samopoczucie:16|O pracę,praca,szkoła,studia,jak w pracy:11|O czapkę,czapka,ubranie,czy ciepło się ubierasz:8|Czemu nie dzwonisz,dlaczego nie odbierasz,czemu się nie odzywasz:6
+Co ludzie zabierają na pamiątkę z hotelu?|Mydełko,mydło,mydełka,żel pod prysznic:34|Ręcznik,ręczniki,ręcznik kąpielowy:22|Szampon,szampony,szamponik:17|Kapcie,hotelowe kapcie,klapki:12|Długopis,długopisy,ołówek:9|Herbatę w torebkach,herbata,torebki herbaty,kawa,cukier:6
+Co najbardziej denerwuje w sąsiadach z bloku?|Wiercenie,wiertarka,remont,remonty:33|Głośna muzyka,muzyka,hałas,głośne imprezy,imprezy:28|Szczekający pies,pies,szczekanie:14|Zapachy z kuchni,zapach,zapachy,smród:10|Wścibskość,wścibstwo,podglądanie,ciekawość,plotkowanie:9|Złe parkowanie,parkowanie,parking,zajmują miejsce:6
+Co mama mówi, kiedy wychodzisz z domu?|Załóż czapkę,czapka,ubierz się ciepło,ubierz się,szalik:35|Uważaj na siebie,uważaj,bądź ostrożny,ostrożnie:24|Daj znać,zadzwoń,zadzwoń jak dojedziesz,napisz:15|Nie wracaj późno,wróć przed dziesiątą,o której wrócisz,nie wracaj za późno:12|Weź klucze,klucze,masz klucze:8|Zjedz coś,zjedz śniadanie,jedzenie,weź kanapkę:6
+Co dzieci robią ze śniegiem?|Lepią bałwana,bałwan,lepienie bałwana:38|Rzucają się śnieżkami,śnieżki,bitwa na śnieżki,rzucają:29|Zjeżdżają na sankach,sanki,jeżdżą na sankach,zjeżdżają z górki:12|Jedzą go,jedzą śnieg,jedzą,zjadają:9|Robią aniołka,aniołek,aniołki,orzełek,orzeł:7|Budują igloo,igloo,budują zamek,tunel:5
+Co najtrudniej ładnie zapakować na prezent?|Piłkę,piłka,piłka nożna:29|Rower,hulajnoga,rowerek:24|Gitarę,gitara,instrument:14|Pluszaka,pluszak,miś,maskotka,pluszowy miś:13|Kwiat w doniczce,kwiat,kwiatek,roślina,doniczka:11|Butelkę,butelka,wino,butelka wina:9
+Gdzie ludzie zasypiają, choć nie powinni?|W pracy,praca,przy biurku:27|W autobusie,autobus,pociąg,w pociągu,tramwaj:23|Na lekcji,szkoła,w szkole,na wykładzie,wykład:18|W kinie,kino,na filmie,teatr:15|W kościele,kościół,na kazaniu,msza:11|Przed telewizorem,telewizor,na kanapie,kanapa:6
+Podaj wymówkę, żeby nie zmywać naczyń.|Zmęczenie,jestem zmęczony,jestem zmęczona,nie mam siły:28|Zrobię to później,później,zaraz,za chwilę,jutro:24|Teraz twoja kolej,twoja kolej,nie moja kolej,zmywałem wczoraj,ja zmywałam ostatnio:18|Muszę wyjść,wychodzę,spieszę się,nie mam czasu,brak czasu:12|Bolą mnie ręce,boli mnie ręka,bolące ręce,plecy,skaleczony palec:10|Naczynia muszą się odmoczyć,odmoczyć,niech się odmoczą,muszą odmoknąć:8
 `);
 export const FINAL=R(`
 Podaj kolor kojarzący się ze świętami.|Czerwony:48|Zielony:27|Złoty:13|Biały:9|Srebrny:3
@@ -44,4 +56,19 @@ Sport zimowy oglądany w telewizji.|Skoki narciarskie,skoki:57|Narciarstwo alpej
 Podaj rzecz, którą masz zawsze w kieszeni.|Telefon,komórka:39|Klucze:25|Chusteczki,chusteczka:16|Pieniądze,drobne,portfel,dokumenty:13|Paragon,śmieci,papierek:5
 Podaj rodzaj pierogów.|Ruskie:41|Z kapustą i grzybami,kapusta,grzyby:26|Z mięsem,mięso:18|Z serem,na słodko,ser:7|Z jagodami,jagody,owoce,truskawki:6
 Miasto idealne na wyjazd sylwestrowy.|Zakopane:42|Kraków:19|Warszawa:13|Gdańsk,Trójmiasto,Sopot:12|Wrocław:9|Paryż:4
+Podaj dodatek do pizzy.|Ser,mozzarella:31|Pieczarki,grzyby:24|Szynka:18|Salami,pepperoni:15|Ananas:7|Oliwki:5
+Podaj owoc na kompot.|Jabłko,jabłka:34|Truskawki,truskawka:23|Wiśnie,wiśnia,czereśnie:17|Śliwki,śliwka:14|Porzeczki,porzeczka:6|Gruszki,gruszka:4
+Polskie miasto nad morzem.|Gdańsk:36|Gdynia:19|Sopot:18|Kołobrzeg:14|Międzyzdroje:7|Ustka:5
+Zwierzę z polskiego lasu.|Dzik,dziki:31|Lis:21|Sarna:19|Jeleń:15|Wilk:8|Zając:5
+Czym smarujesz chleb?|Masło,masłem:43|Dżem,dżemem,powidła:18|Nutella,czekolada,krem czekoladowy:14|Pasztet,pasztetem:11|Miód,miodem:7|Smalec,smalcem:6
+Najgorszy dzień tygodnia.|Poniedziałek:71|Niedziela:11|Wtorek:7|Środa:5|Czwartek:4
+Podaj instrument muzyczny.|Gitara:37|Pianino,fortepian:27|Skrzypce:14|Perkusja,bębny:11|Flet:6|Trąbka:4
+Podaj kwiat z imieninowego bukietu.|Róża,róże:45|Tulipan,tulipany:22|Goździk,goździki:12|Storczyk,storczyki,orchidea:9|Słonecznik,słoneczniki:6|Frezja,frezje:4
+Podaj grę planszową albo karcianą.|Monopoly,Monopol,Eurobiznes:32|Chińczyk:20|Szachy:16|Makao:13|Scrabble:10|Uno:7
+Co stoi w łazience?|Pralka:29|Wanna:21|Sedes,toaleta,muszla,kibel:20|Umywalka:13|Prysznic,kabina:10|Kosz na pranie,kosz,pranie:5
+Co dodajesz do herbaty?|Cytryna,cytrynę:38|Cukier:29|Miód:15|Sok malinowy,sok,maliny,syrop malinowy:10|Imbir:5|Mleko:2
+Podaj kraj na letnie wakacje.|Chorwacja:26|Grecja:23|Włochy:18|Hiszpania:15|Turcja:10|Egipt:6
+Podaj danie z grilla.|Kiełbasa,kiełbaska:44|Karkówka:26|Szaszłyk,szaszłyki:11|Kaszanka:8|Kurczak,skrzydełka:6|Oscypek:4
+Ile minut trwa „zaraz wychodzę”?|Piętnaście,15,kwadrans:28|Trzydzieści,30,pół godziny:25|Dziesięć,10:18|Pięć,5:14|Sześćdziesiąt,60,godzina,godzinę:12
+Podaj smak lodów.|Czekolada,czekoladowe,czekoladowy:28|Wanilia,waniliowe,waniliowy:24|Truskawka,truskawkowe,truskawkowy:18|Śmietanka,śmietankowe,śmietankowy:13|Pistacja,pistacjowe,pistacjowy:11|Cytryna,cytrynowe,cytrynowy:4
 `);

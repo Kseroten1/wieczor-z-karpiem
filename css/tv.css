@@ -47,3 +47,14 @@ h1{font-size:3.6rem;line-height:1.08;text-wrap:balance}h2{font-size:2.5rem;line-
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body.inlobby #bubble{max-width:29rem;margin-right:auto}
 .fin{display:grid;grid-template-columns:1fr 15rem 15rem;gap:.35rem 1rem;align-items:center;font-size:1.35rem;line-height:1.2}.board .fin{display:grid;white-space:normal}.fin b{color:#fff4dd;display:flex;justify-content:space-between}
+#bSkip.hot{background:var(--gold);color:#10231c;font-weight:700}
+.go{font-size:1.5rem}
+.on0{color:#ff8a70}.on1{color:#7dbdf7}
+.bars:not(:has(i)){width:40rem}.bar{grid-template-columns:13rem 1fr 7rem}
+.opt.no{opacity:1;background:var(--card);color:var(--dim)}
+.msg{min-height:4rem;font-size:2.2rem}.xs{height:auto}.xs:empty{display:none}
+.pop{justify-content:safe center;gap:.6rem}
+.guess{background:var(--ink);color:#1d2a24;border-radius:.8rem;padding:.2rem .8rem}
+.pawn{font-size:2.1rem}.tile{font-size:1.15rem}
+.join{padding:.8rem 1rem}#qr svg{width:10rem;height:10rem}
+body{background:radial-gradient(#fff4dd2e .12rem,transparent .16rem) 0 0/7rem 7rem,radial-gradient(#fff4dd1f .08rem,transparent .12rem) 3rem 4rem/5rem 5rem,radial-gradient(120% 90% at 50% 0,#17503f,var(--bg) 70%)}

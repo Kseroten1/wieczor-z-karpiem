@@ -2,7 +2,7 @@
 export const LINES={
 hello:['Dobry wieczór! Karp Zdzisław, świeżo po ucieczce z wanny. Skanujcie kod i gramy!','Witam państwa! Miałem być dziś na stole, ale zaproponowałem, że poprowadzę teleturniej.','Tu Karp Zdzisław. Dopóki gracie, nikt nie rozgrzewa patelni. Umowa stoi?'],
 join:['{n} wchodzi do gry!','Jest i {n}! Robi się poważnie.','{n} na pokładzie. Kto jeszcze?','O, {n}! Proszę odłożyć sernik i skupić się na grze.'],
-win:['Brawo, {n}! Należy się podwójna porcja uszek.','{n}! Co za zwycięstwo! Aż mi łuska opadła.','Wygrywa {n}! Reszta zmywa naczynia.','{n} na szczycie! Proszę o owacje i o niewkładanie mnie do piekarnika.'],
+win:['Brawo, {n}! Należy się podwójna porcja uszek.','{n}! Co za zwycięstwo! Aż mi łuska opadła.','Zwycięstwo: {n}! Reszta zmywa naczynia.','{n} na szczycie! Proszę o owacje i o niewkładanie mnie do piekarnika.'],
 tie:['Remis! Nikt nie zmywa. Albo zmywają wszyscy.','Remis! Dyplomacja przy świątecznym stole uratowana.'],
 good:['Jest!','Brawo! Jest na tablicy!','Tak jest!','I to się nazywa myślenie!','Pięknie!'],
 top:['Najwyżej punktowana! Szacunek!','Numer jeden na tablicy!'],

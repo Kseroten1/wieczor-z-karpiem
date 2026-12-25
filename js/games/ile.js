@@ -1,7 +1,7 @@
 import{ILE}from'../data/inne.js';import{num,year}from'../match.js';import{esc}from'../tv.js';
 const F=n=>n.toLocaleString('pl-PL',{maximumFractionDigits:1}),Y=q=>/którym roku/.test(q[0]),fm=(q,n)=>Y(q)?String(n):F(n);
 export default async c=>{
- await c.intro('Ile to będzie?',['Każdy podaje liczbę: powiedz ją albo wpisz.','Najbliższy strzał 3 pkt, drugi 2, trzeci 1. Trafienie w punkt: 5.','Raz na grę możesz zagrać za podwójne punkty.'],'Ile to będzie? Nie musicie wiedzieć. Wystarczy pewna mina.');
+ await c.intro('Ile to będzie?',['Każdy podaje liczbę. Najlepiej wpisz ją po cichu!','Najbliższy strzał 3 pkt, drugi 2, trzeci 1. Trafienie w punkt: 5.','Raz na grę możesz zagrać za podwójne punkty.'],'Ile to będzie? Nie musicie wiedzieć. Wystarczy pewna mina.');
  const pt=new Map(c.players.map(p=>[p,0])),jk=new Set(c.players);const L=c.deck('ile',ILE,8);
  for(const[n,q]of L.entries()){const dbl=new Set;c.hint=[q[1]];
   const head=`<p class="c gold">${n+1}/${L.length}</p><h1 class="c">${esc(q[0])}</h1>`;c.stage(head);c.talk(q[0]);

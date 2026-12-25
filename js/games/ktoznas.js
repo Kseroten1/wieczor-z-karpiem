@@ -11,7 +11,7 @@ export default async c=>{
   for(const x of cnt)if(x.n>(best.get(x.z)?.n||0))best.set(x.z,{n:x.n,title});
   c.idle(undefined,top.length===1?`${top[0].name}!`:'Podział głosów!');c.sfx('win');
   c.stage(`<h2 class="c">${esc(q)}</h2><div class="bars">${cnt.filter(x=>x.n).map(x=>`<div class="bar"><span>${esc(x.z.emoji)} ${esc(x.z.name)}</span><i style="width:${x.n/mx*100}%"></i><b>${x.n}</b></div>`).join('')||'<p class="c">Nikt nie głosował!</p>'}</div>`);
-  await c.say(top.length===1?c.line('vote',{o:top[0].name}):c.line('votetie'));await c.wait(2500)}
+  await c.say(top.length===1?c.line('vote',{o:top[0].name}):c.line('votetie'));await c.wait(4500)}
  const free=['Tajemnica Rodziny','Człowiek Zagadka','Cicha Woda'];c.idle();
  c.stage(`<h1 class="c">Tytuły rodzinne</h1><div class="bars">${c.players.map(p=>`<div class="bar" style="grid-template-columns:15rem 1fr"><span>${esc(p.emoji)} ${esc(p.name)}</span><b class="gold">${esc(best.get(p)?.title||pick(free))}</b></div>`).join('')}</div>`);
  await c.say('Czas na oficjalne tytuły. Odwołań nie przyjmuję!');await c.next('Punkty');

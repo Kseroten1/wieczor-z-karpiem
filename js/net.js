@@ -70,9 +70,9 @@ export function joinNet({code,hello,onMsg,onState}){
  const add=(t,g)=>{if(g===gen&&!act&&!dead)cand.push(t);else t.close()};
  const rtc=g=>{if(typeof Peer==='undefined')return;const p=new Peer(RTC);let c;const t={kind:'rtc',send:m=>{if(c?.open)c.send(m)},close(){try{p.destroy()}catch{}}};add(t,g);
   p.on('open',()=>{if(g!==gen)return;c=p.connect(PRE+code,{reliable:true,serialization:'json'});c.on('open',()=>hi(t,g));c.on('data',got(t,g));c.on('close',()=>{if(act===t)retry(300)})});p.on('error',()=>{})};
- const mq=(url,g,fail)=>{if(g!==gen||act||dead)return;id=rid();const me=id,r=relay(url,code,'/p/'+me,{onUp:()=>hi(t,g),onDown:()=>{if(act===t)retry(300);else if(g===gen)fail?.()},onData:d=>{if(act===t)last=Date.now();l.recv(d)}}),l=sure(d=>r.send('/h',{f:me,d}),d=>h(d)),t={kind:'relay',send:l.send,close:()=>{l.stop();r.close()}},h=got(t,g);add(t,g)};
+ const mq=(url,g,fail)=>{if(g!==gen||act||dead)return;id=rid();const me=id,r=relay(url,code,'/p/'+me,{onUp:()=>setTimeout(hi,ONLY==='relay'?0:Math.max(0,900-(Date.now()-began)),t,g),onDown:()=>{if(act===t)retry(300);else if(g===gen)fail?.()},onData:d=>{if(act===t)last=Date.now();l.recv(d)}}),l=sure(d=>r.send('/h',{f:me,d}),d=>h(d)),t={kind:'relay',send:l.send,close:()=>{l.stop();r.close()}},h=got(t,g);add(t,g)};
  const open=()=>{if(dead)return;const g=++gen;began=Date.now();
-  if(ONLY!=='relay')rtc(g);if(ONLY!=='rtc'){const d=ONLY==='relay'?0:600;// EMQX ogranicza ruch, więc wchodzi dopiero, gdy HiveMQ nie odpowiada
+  if(ONLY!=='relay')rtc(g);if(ONLY!=='rtc'){const d=ONLY==='relay'?0:450;// EMQX ogranicza ruch, więc wchodzi dopiero, gdy HiveMQ nie odpowiada
    let two=false;const second=()=>{if(!two){two=true;mq(RELAYS[1],g)}};tm.push(setTimeout(()=>mq(RELAYS[0],g,second),d),setTimeout(second,d+800))}
   tm.push(setTimeout(()=>{if(g===gen&&!act)onState('none')},6000),setTimeout(()=>{if(g===gen&&!act)retry()},11000))};
  const probe=(ms)=>{const a=act,l=last;if(!a)return;a.send({m:'ping'});setTimeout(()=>{if(act===a&&last===l)retry()},ms)};

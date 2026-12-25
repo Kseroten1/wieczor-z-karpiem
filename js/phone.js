@@ -21,12 +21,12 @@ function join(code){render({k:-1,t:'Łączę z telewizorem…'});
 function onMsg(d){
  if(d.m==='view')render(d.v);
  else if(d.m==='me'){$('#me').replaceChildren(d.emoji+' '+d.name,el('span',{},'⭐ '+d.stars));$('#me').style.borderColor=['#e5533d','#4b9be8'][d.team]||'#b9d2c0'}
- else if(d.m==='bar'){const b=$('#bar');b.hidden=!d.b.length;b.replaceChildren(...d.b.map(x=>el('button',{onclick(e){if(x.ask&&!b.dataset.sure){b.dataset.sure=1;const t=e.currentTarget,o=t.textContent;t.textContent='Na pewno?';setTimeout(()=>{delete b.dataset.sure;t.textContent=o},3000);return}net.send({m:'cmd',v:x.v})}},x.l)))}
+ else if(d.m==='bar'){const b=$('#bar');b.hidden=!d.b.length;b.replaceChildren(...d.b.map(x=>el('button',{onclick(e){const t=e.currentTarget,o=x.l,ask=x.ask||(x.v==='skip'&&(view?.w||[]).some(w=>w.id!=='go'&&w.type!=='info'));if(ask&&!t.dataset.sure){t.dataset.sure=1;t.textContent=x.ask?'Na pewno?':'Pominąć?';setTimeout(()=>{delete t.dataset.sure;t.textContent=o},3000);return}net.send({m:'cmd',v:x.v})}},x.l)))}
  else if(d.m==='vib'){try{navigator.vibrate?.(d.v)}catch{}}
  else if(d.m==='no'){net.stop();$('#net').hidden=true;$('#bar').hidden=true;V.replaceChildren(el('h1',{},d.t),el('button',{onclick(){location.reload()}},'Spróbuj ponownie'))}}
 // q numeruje wysłane odpowiedzi: po zerwaniu połączenia ostatnią wysyłamy jeszcze raz, a laptop odrzuca powtórki
 let seq=0,last=null;
-function send(id,v,alts,keep){const m={m:'in',k:view.k,id,v,alts,q:++seq};if(keep)last=m;net?.send(m)}
+function send(id,v,alts,keep){const m={m:'in',k:view.k,id,v,alts};if(keep){m.q=++seq;last=m}net?.send(m)}
 
 // Jedno wspólne rozpoznawanie na całą stronę. iPhone potrafi nie obsłużyć kolejnych obiektów, a każdy telefon
 // odrzuca start, dopóki poprzednia sesja się nie zamknie, więc czekamy na koniec i w razie czego ponawiamy.
@@ -61,11 +61,11 @@ function mic(id,W){
  b.onclick=()=>{if(rec)return rec.stop();busy=id;let alts=[];heard.textContent='';b.classList.add('on');b.textContent='Słucham… dotknij, gdy skończysz';net.send({m:'mic',on:1});
   rec=listen({onText(a){alts=a;heard.textContent=a[0]},onDone(err){off();
    if(alts.length){heard.textContent='„'+alts[0]+'”';send(id,alts[0],alts,1)}
-   else if(/not-allowed|service|language/.test(err)){heard.textContent='Mikrofon jest zablokowany. Zezwól na niego albo użyj 🎤 na klawiaturze.'}
+   else if(/not-allowed|service|language/.test(err)){heard.textContent='Mikrofon jest zablokowany. Dotknij ikony obok adresu strony i zezwól na mikrofon albo użyj 🎤 na klawiaturze.'}
    else if(err==='network')heard.textContent='Rozpoznawanie mowy nie ma internetu. Napisz odpowiedź.';
    else heard.textContent='Nic nie słyszę, spróbuj jeszcze raz albo użyj 🎤 na klawiaturze.'+(err&&err!=='no-speech'?' (kod: '+err+')':'')}});
   if(rec)stopMic=()=>{rec?.cancel();off()}};
- return[b,heard,form]}
+ return W.type==='num'?[form,b,heard]:[b,heard,form]}
 function draw(W){const c=el('canvas',{width:600,height:600}),x=c.getContext('2d');x.lineWidth=7;x.lineCap=x.lineJoin='round';let buf=[],col='#1b1b1b',on=null,px,py,first;
  const pos=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*1000)/1000,Math.round((e.clientY-r.top)/r.height*1000)/1000]};
  const flush=()=>{if(buf.length){send(W.id,{c:col,n:first?1:0,p:buf});first=false;buf=[]}};
@@ -78,7 +78,7 @@ function widget(W){
  if(W.type==='info')return[el('p',{},W.text)];
  if(W.type==='card')return[el('div',{class:'card'},el('b',{},W.big),...(W.lines||[]).map(l=>el('div',{},l)))];
  if(W.type==='btns'){const g=el('div',{class:'g',style:`grid-template-columns:repeat(${W.cols||1},1fr)`});
-  g.append(...W.items.map(i=>el('button',{disabled:!!i.dis,style:(i.c?`background:${i.c};color:#10231c;`:'')+(W.tall?'min-height:96px':''),onclick(e){send(W.id,i.v,undefined,W.once!==false);if(W.once!==false){[...g.children].forEach(b=>b.disabled=true);e.currentTarget.classList.add('sel')}}},i.l)));return[g]}
+  g.append(...W.items.map(i=>el('button',{disabled:!!i.dis,style:(i.c?`background:${i.c};color:#10231c;`:'')+(W.tall?'min-height:clamp(58px,10.5dvh,96px)':''),onclick(e){const b=e.currentTarget;if(W.sure&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Na pewno?';setTimeout(()=>{delete b.dataset.sure;b.textContent=i.l},3000);return}send(W.id,i.v,undefined,W.once!==false);if(W.once!==false){[...g.children].forEach(b=>b.disabled=true);e.currentTarget.classList.add('sel')}}},i.l)));return[W.fold?el('button',{onclick(e){e.currentTarget.replaceWith(g)}},W.fold):g]}
  if(W.type==='tap'){const b=el('button',{class:'tap',style:'background:'+(W.c||'#f7bf45')},W.l);b.onpointerdown=e=>{e.preventDefault();send(W.id,1)};return[b]}
  if(W.type==='say'||W.type==='num')return mic(W.id,W);
  if(W.type==='mictest'){const h=el('div',{class:'g'});h.append(el('button',{onclick(){h.replaceChildren(...mic(W.id,{type:'say',ph:'albo napisz cokolwiek'}));h.firstChild.click()}},'🎤 Sprawdź mikrofon'));return[h]}
@@ -90,6 +90,6 @@ function render(v,force){
  // ten sam ekran po ponownym połączeniu: zostaw wpisany tekst i rysunek, dośle się tylko ostatnia odpowiedź
  const j=JSON.stringify(v);if(!force&&j===shown){if(last?.k===v.k)net.send(last);return}shown=j;last=null;
  if(busy&&view&&(v.w||[]).some(w=>w.id===busy&&(w.type==='mictest'||(/say|num/.test(w.type)&&v.t===view.t&&v.s===view.s)))){view=later=v;return} // nie przerywaj mówienia odświeżeniem tego samego ekranu
- later=null;busy=null;stopMic();stopMic=()=>{};view=v;V.replaceChildren(...[v.t&&el('h1',{},v.t),v.s&&el('p',{},v.s),...(v.w||[]).flatMap(widget)].filter(Boolean));V.scrollTop=0}
+ later=null;busy=null;stopMic();stopMic=()=>{};const txt=view?.t===v.t&&V.querySelector('input')?.value;view=v;V.replaceChildren(...[v.t&&el('h1',{},v.t),v.s&&el('p',{},v.s),...(v.w||[]).flatMap(widget)].filter(Boolean));V.scrollTop=0;const ni=V.querySelector('input');if(txt&&ni)ni.value=txt}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 start();
