@@ -2,8 +2,8 @@ import{Q,FINAL}from'../data/familiada.js';import{best}from'../match.js';import{e
 const SAY=(q,s)=>({t:q,s,w:[{type:'say',id:'say'}]});
 export default async c=>{
  await c.intro('Rodziniada',['Zgadujecie najpopularniejsze odpowiedzi.','Pojedynek: kto pierwszy wciśnie przycisk, ten odpowiada do telefonu.','Trzy pudła i rywale mogą przejąć punkty.'],'Rodziniada! Pytania ułożył Karp, więc proszę o reklamacje na piśmie.');
- const T=c.teams,sc=[0,0],ix=[0,0],MUL=[1,1,2,4],nxt=t=>nextOn(T,ix,t);
- for(const[r,q]of c.deck('fam',Q,4).entries()){
+ const T=c.teams,S=c.back,r0=S?.r||0,sc=S?.sc||[0,0],ix=S?.ix||[0,0],MUL=[1,1,2,4],nxt=t=>nextOn(T,ix,t);
+ for(const[i0,q]of(r0<4?c.deck('fam',Q,4-r0):[]).entries()){const r=r0+i0;c.keep({r,sc,ix});
   const open=new Set,ans=q.a.map(a=>a.al);let bank=0,x=0,ctl=null,fresh=-1,msg='';
   const draw=()=>c.stage(`<h2 class="c">${esc(q.q)}</h2><div class="fam">${[0,1].map(t=>`<div class="tsc ${ctl===t?'act':''}" style="order:${t*2}"><span class="on${t}">${c.tn(t)}</span><b>${sc[t]}</b></div>`).join('')}<div class="board" style="order:1;width:auto">${q.a.map((a,i)=>`<div class="${i===fresh?'new':''}"><span>${i+1}. ${open.has(i)?esc(a.al[0]):'.'.repeat(24)}</span><span>${open.has(i)?a.p:'--'}</span></div>`).join('')}<div><span>SUMA${MUL[r]>1?' ×'+MUL[r]:''}</span><span>${bank}</span></div></div></div><div class="row msg"><span class="xs">${'✗ '.repeat(x)}</span><b class="gold">${esc(msg)}</b></div>`);
   const show=i=>{open.add(i);fresh=i;bank+=q.a[i].p;c.sfx('ok');draw();fresh=-1};
@@ -26,7 +26,7 @@ export default async c=>{
   while(open.size<q.a.length&&x<3){if(await answer(nxt(ctl),'Twoja kolej!')<0){x++;draw();await c.wait(500)}}
   let w=ctl;
   if(x>=3){const o=1-ctl;msg='';draw();await c.say(c.line('steal',{n:c.tn(o)}));const h=await answer(nxt(o),'Przejmij punkty! Naradź się z drużyną.',30);if(h>=0){w=o;await c.say(c.line('stolen'))}else await c.say(c.line('kept'))}
-  sc[w]+=bank*MUL[r];msg=`${bank*MUL[r]} pkt dla: ${c.tn(w)}`;c.sfx('win');draw();c.idle();await c.wait(1500);
+  sc[w]+=bank*MUL[r];msg=`${bank*MUL[r]} pkt dla: ${c.tn(w)}`;c.sfx('win');draw();c.idle();c.keep({r:r+1,sc,ix});await c.wait(1500);
   for(let i=q.a.length-1;i>=0;i--)if(!open.has(i)){open.add(i);fresh=i;c.sfx('pop');draw();await c.wait(900)}
   await c.next(r<3?'Następna runda':'Finał')}
  let win=sc[0]>sc[1]?0:1;
@@ -43,6 +43,6 @@ export default async c=>{
    await c.ask([p],()=>SAY(q.q,`Pytanie ${i+1} z 5`),{time:left,after:()=>({t:'…'}),each(_,d){const h=best(d.alts.length?d.alts:[String(d.v)],q.a.map(a=>a.al));if(k&&h>=0&&got[0][i]?.h===h){c.sfx('bad');c.vib(p,200);c.talk(c.line('dup'));return false}got[k][i]={h,w:h>=0?q.a[h].al[0]:d.alts[0]||String(d.v),p:h>=0?q.a[h].p:0}}});tab(`Odpowiada ${p.name}`);c.sfx('pop')}}
  seen=5;c.idle();await c.say(c.line('check'));let sum=0;
  for(const k of[0,1])for(let i=0;i<5;i++){rev[k]=i+1;const v=got[k][i]?.p||0;sum+=v;c.sfx(v?'ok':'bad');tab(`Razem: ${sum} z 130`);await c.wait(1100)}
- const yes=sum>=130;if(yes)duo.filter((p,i)=>duo.indexOf(p)===i).forEach(p=>p.stars++);
+ const yes=sum>=130;
  if(yes)party(true);await c.say(yes?`${sum} punktów! Finał wygrany!`:`${sum} punktów. Zabrakło ${130-sum}, ale i tak brawa!`);await c.next('Wyniki');
- await c.finish({team:win,note:`${c.tn(0)} ${sc[0]} : ${sc[1]} ${c.tn(1)}. Finał: ${sum} pkt${yes?', dodatkowa gwiazdka dla finalistów':''}.`})}
+ await c.finish({bonus:yes?[...new Set(duo)]:[],team:win,note:`${c.tn(0)} ${sc[0]} : ${sc[1]} ${c.tn(1)}. Finał: ${sum} pkt${yes?', dodatkowa gwiazdka dla finalistów':''}.`})}

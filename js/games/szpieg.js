@@ -1,8 +1,9 @@
 import{MIEJSCA,PYT}from'../data/inne.js';import{esc,pick,shuffle,nextOn}from'../tv.js';
 export default async c=>{
  await c.intro('Świąteczny szpieg',['Wszyscy poza szpiegiem znają miejsce, w którym jesteście.','Zadajecie sobie pytania. Szpieg udaje, że wie, o co chodzi.','Szpieg wygrywa, gdy zgadnie miejsce albo go nie wykryjecie.'],'Świąteczny szpieg. Zaufanie w tej rodzinie właśnie się skończyło.');
- const pt=new Map(c.players.map(p=>[p,0])),spies=shuffle(c.players),ix=[0],were=new Set;
- for(let r=0;r<3;r++){const set=c.deck('sz',MIEJSCA,12),loc=pick(set.filter(m=>!were.has(m.n)))||set[0],spy=nextOn([spies],ix,0),roles=shuffle(loc.r);let guess=null,want=new Set;were.add(loc.n);
+ const S=c.back,pt=c.map(S?.pt,0),by=id=>c.players.find(p=>p.pid===id),was=(S?.spies||[]).map(by).filter(Boolean),spies=[...was,...shuffle(c.players.filter(p=>!was.includes(p)))],ix=[S?.ix||0],were=new Set(S?.were);
+ const mark=r=>c.keep({r,pt:c.out(pt),spies:spies.map(p=>p.pid),ix:ix[0],were:[...were]});
+ for(let r=S?.r||0;r<3;r++){mark(r);const set=c.deck('sz',MIEJSCA,12),loc=pick(set.filter(m=>!were.has(m.n)))||set[0],spy=nextOn([spies],ix,0),roles=shuffle(loc.r);let guess=null,want=new Set;were.add(loc.n);
   const pl=`<div class="places">${set.map(m=>`<span>${esc(m.n)}</span>`).join('')}</div>`;let ri=0;const rv=new Map(c.players.map(p=>[p,p===spy?{big:'JESTEŚ SZPIEGIEM',text:'Udawaj, że wiesz, gdzie jesteście.'}:{big:loc.n,text:'Twoja rola: '+roles[ri++%roles.length]}]));
   c.stage(`<p class="c gold">Runda ${r+1} z 3</p><h1 class="c">Sprawdźcie role na telefonach</h1>${pl}`);c.talk(c.line('spy'));
   await c.ask(c.players,p=>({t:'Twoja tajna rola',w:[{type:'secret',...rv.get(p)},{type:'btns',id:'ok',items:[{v:1,l:'Wiem wszystko ✓'}]}]}),{time:40});
@@ -18,5 +19,5 @@ export default async c=>{
    const n=new Map;for(const[p,d]of g){n.set(d.v,(n.get(d.v)||0)+1);if(d.v===spy.i&&p!==spy)pt.set(p,pt.get(p)+1)}const mx=Math.max(0,...n.values()),top=[...n].filter(x=>x[1]===mx);win=!(top.length===1&&top[0][0]===spy.i);why=win?'Szpieg nie został wykryty.':'Większość wskazała szpiega.'}
   if(win)pt.set(spy,pt.get(spy)+3);else c.players.filter(p=>p!==spy).forEach(p=>pt.set(p,pt.get(p)+1));
   c.idle();c.stage(`<h2 class="c">${esc(why)}</h2><h1 class="c">A szpiegiem był…</h1>`);c.sfx('roll');await c.wait(2200);c.sfx('win');c.stage(`<p class="c">${esc(why)}</p><h1 class="c">Szpieg: ${esc(spy.emoji)} ${esc(spy.name)}</h1><h2 class="c gold">Miejsce: ${esc(loc.n)}</h2><div class="row">${[...pt].map(([p,v])=>`<span class="pl t${p.team}">${esc(p.name)} <b>${v}</b></span>`).join('')}</div>`);
-  await c.say(c.line(win?'spywin':'spylose',{o:spy.name}));await c.next(r<2?'Następna runda':'Wyniki')}
+  await c.say(c.line(win?'spywin':'spylose',{o:spy.name}));mark(r+1);await c.next(r<2?'Następna runda':'Wyniki')}
  await c.finish({rows:c.players.map(p=>({p,pts:pt.get(p)}))})}

@@ -1,4 +1,5 @@
 import{joinNet,cleanCode}from'./net.js';
+import{V as VER}from'./wersja.js';import{fresh,reloadAll}from'./aktualizacja.js';
 const $=s=>document.querySelector(s),V=$('#v');
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const x in p)x==='class'?e.className=p[x]:x==='style'?e.style.cssText=p[x]:e[x]=p[x];e.append(...k.filter(x=>x!=null));return e};
 const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
@@ -15,17 +16,20 @@ function start(){
  let code=cleanCode(location.hash.slice(1));
  const nm=el('input',{maxLength:14,placeholder:'Twoje imię',value:name,autocomplete:'off'}),cd=el('input',{maxLength:10,placeholder:'Kod z telewizora',value:code,autocapitalize:'none',autocomplete:'off'}),msg=el('p');
  const em=el('div',{class:'g em'});const paint=()=>em.replaceChildren(...EM.map(x=>el('button',{class:x===emoji?'sel':'',onclick(){emoji=x;paint()}},x)));paint();
- V.replaceChildren(el('h1',{},'Dołącz do gry'),nm,code?'':cd,em,el('button',{style:'background:#f7bf45;color:#222;font-size:22px',onclick(){name=nm.value.trim();code=cleanCode(cd.value);if(!name)return msg.textContent='Wpisz imię.';if(code.length!==8)return msg.textContent='Kod ma 8 znaków. Jest pod kodem QR na telewizorze.';LS.set('name',name);LS.set('emoji',emoji);wake();join(code)}},'Wchodzę'),msg)}
-function join(code){render({k:-1,t:'Łączę z telewizorem…'});
+ V.replaceChildren(el('h1',{},'Dołącz do gry'),nm,code?'':cd,em,el('button',{style:'background:#f7bf45;color:#222;font-size:22px',onclick(){name=nm.value.trim();code=cleanCode(cd.value);if(!name)return msg.textContent='Wpisz imię.';if(code.length!==8)return msg.textContent='Kod ma 8 znaków. Jest pod kodem QR na telewizorze.';LS.set('name',name);LS.set('emoji',emoji);wake();join(code)}},'Wchodzę'),msg);
+ // znany pokój: wejdź od razu, np. po odświeżeniu strony
+ if(code.length===8&&name&&LS.get('pokoj')===code)join(code)}
+let joined='';function join(code){joined=code;try{history.replaceState(null,'','#'+code)}catch{}render({k:-1,t:'Łączę z telewizorem…'});
  net=joinNet({code,hello:()=>({m:'join',pid,tid,name,emoji}),onMsg,onState(s){const n=$('#net');n.hidden=s==='ok';n.textContent=s==='none'?'Nie widzę telewizora. Sprawdź kod i czy strona na laptopie jest otwarta. Próbuję dalej…':'Łączę ponownie…'}})}
 function onMsg(d){
  if(d.m==='view')render(d.v);
+ else if(d.m==='ver'){LS.set('pokoj',cleanCode(location.hash.slice(1))||joined);if(d.v!==VER)fresh().then(v=>v&&v===d.v&&reloadAll(v))}
  else if(d.m==='me'){$('#me').replaceChildren(d.emoji+' '+d.name,el('span',{},'⭐ '+d.stars));$('#me').style.borderColor=['#e5533d','#4b9be8'][d.team]||'#b9d2c0'}
  else if(d.m==='bar'){const b=$('#bar');b.hidden=!d.b.length;b.replaceChildren(...d.b.map(x=>el('button',{onclick(e){const t=e.currentTarget,o=x.l,ask=x.ask||(x.v==='skip'&&(view?.w||[]).some(w=>w.id!=='go'&&w.type!=='info'));if(ask&&!t.dataset.sure){t.dataset.sure=1;t.textContent=x.ask?'Na pewno?':'Pominąć?';setTimeout(()=>{delete t.dataset.sure;t.textContent=o},3000);return}net.send({m:'cmd',v:x.v})}},x.l)))}
  else if(d.m==='sr')onSr?.(d);
  else if(d.m==='boom'){if(typeof confetti!=='undefined'){if(!boom){const c=el('canvas',{style:'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9'});document.body.append(c);boom=confetti.create(c,{resize:true,useWorker:false})}for(const t of[0,500])setTimeout(()=>boom({particleCount:80,spread:75,startVelocity:48,origin:{y:.8},colors:['#f7bf45','#e5533d','#4b9be8','#7ed3a0','#fff4dd']}),t)}}
  else if(d.m==='vib'){try{navigator.vibrate?.(d.v)}catch{}}
- else if(d.m==='no'){net.stop();$('#net').hidden=true;$('#bar').hidden=true;V.replaceChildren(el('h1',{},d.t),el('button',{onclick(){location.reload()}},'Spróbuj ponownie'))}}
+ else if(d.m==='no'){net.stop();LS.set('pokoj','');$('#net').hidden=true;$('#bar').hidden=true;V.replaceChildren(el('h1',{},d.t),el('button',{onclick(){location.reload()}},'Spróbuj ponownie'))}}
 // q numeruje wysłane odpowiedzi: po zerwaniu połączenia ostatnią wysyłamy jeszcze raz, a laptop odrzuca powtórki
 let seq=0,last=null;
 function send(id,v,alts,keep){const m={m:'in',k:view.k,id,v,alts};if(keep){m.q=++seq;last=m}net?.send(m)}

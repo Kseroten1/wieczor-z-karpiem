@@ -68,3 +68,6 @@ body{background:radial-gradient(#fff4dd2e .12rem,transparent .16rem) 0 0/7rem 7r
 .tm button{display:flex;align-items:center;gap:.35rem}.tm button>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.tm button>b{flex:none}.tm>div{min-width:0}
 .tm button.off>span{opacity:.55}
 .bar>.dim:nth-child(2){text-align:right;padding-left:2rem}
+.games em{display:block;font-style:normal;font-size:1rem;color:#cfe0d3}.games em.td{color:var(--gold)}.games em.tm{color:#ffd98a}
+.res{background:var(--gold);color:#10231c;font-weight:700;font-size:1.15rem}.res:hover{background:#ffd36b}
+body.solo .pl{border-color:var(--dim)}#old:empty{display:none}

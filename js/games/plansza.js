@@ -3,7 +3,7 @@ const K={q:['❓','Pytanie'],d:['⚔️','Pojedynek'],z:['🎤','Zadanie'],t:['�
 const B='n q d g z q t w q z d s q g t z q w d q z t g q d z t e'.split(' ');
 export default async c=>{
  await c.intro('Planszówka',['Rzucacie kostką z telefonu. Kto pierwszy na mecie, wygrywa.','Pola to pytania, pojedynki, zadania, prezenty i pułapki.','Zadania oceniają pozostali: kciuk w górę albo w dół.'],'Planszówka! Po ludzku i bez zbierania pionków spod kanapy.');
- const pos=new Map(c.players.map(p=>[p,0])),END=B.length-1,C=7,R=4;let cur=null,win=null;
+ const S=c.back,END=B.length-1,pos=new Map([...c.map(S?.pos,0)].map(([p,v])=>[p,Math.max(0,Math.min(B.length-2,+v||0))])),C=7,R=4;let cur=null,win=null;
  const xy=i=>{const r=Math.floor(i/C),k=i%C;return[(r%2?C-1-k:k)*100/C,r*100/R]};
  const st=c.stage(`<div class="pb">${B.map((b,i)=>{const[x,y]=xy(i);return`<div class="tile ${b==='e'?'end':''}" style="left:${x+.4}%;top:${y+.8}%;width:${100/C-.8}%;height:${100/R-1.6}%"><span><i>${b==='e'?'🏁':i?K[b][0]:'🚪'}</i>${b==='e'?'META':i?K[b][1]:'Start'}</span></div>`}).join('')}</div>`),pb=st.querySelector('.pb');
  const pw=new Map(c.players.map(p=>{const e=document.createElement('div');e.className='pawn';e.textContent=p.emoji;pb.append(e);return[p,e]}));
@@ -25,9 +25,9 @@ export default async c=>{
   async w(){const q=c.deck('ile',ILE,1)[0],yr=/którym roku/.test(q[0]),f=n=>yr?n:n.toLocaleString('pl-PL');pop(`<p class="dim">Grają wszyscy! Najbliższy strzał: +3</p><h1>${esc(q[0])}</h1>`);c.hint=[q[1]];c.talk('Grają wszyscy! '+q[0]);
    const g=await c.ask(c.players,()=>({t:q[0],w:[{type:'num',id:'n'}]}),{time:40,each(_,d){for(const a of[String(d.v),...d.alts]){const x=num(a);if(x!=null){d.n=yr?year(x):x;return}}return false}});c.idle();
    const r=[...g].sort((a,b)=>Math.abs(a[1].n-q[1])-Math.abs(b[1].n-q[1]));pop(`<p class="dim">${esc(q[0])}</p><p class="big">${f(q[1])} ${q[2]}</p>${r.map(([p,d],i)=>`<p style="font-size:1.6rem">${i?'':'🏆 '}${esc(p.name)}: ${f(d.n)}</p>`).join('')}`);await c.say(`Prawidłowa odpowiedź: ${q[1]}.`);await c.wait(1200);if(r.length)await bonus(r[0][0],3,`Najbliżej: ${r[0][0].name}!`);pop()}};
- const order=shuffle(c.players);
+ const was=(S?.order||[]).map(id=>c.players.find(p=>p.pid===id)).filter(Boolean),order=[...was,...shuffle(c.players.filter(p=>!was.includes(p)))];
  // nieobecni tracą kolejkę; po 60 kolejkach decyduje pozycja
- for(let n=0;n<60*order.length&&!win;n++){const p=cur=order[n%order.length];if(!p.on){if(order.every(z=>!z.on))await c.wait(1500);continue}place();
+ for(let n=S?.n||0;n<60*order.length&&!win;n++){c.keep({n,pos:c.out(pos),order:order.map(p=>p.pid)});const p=cur=order[n%order.length];if(!p.on){if(order.every(z=>!z.on))await c.wait(1500);continue}place();
   c.idle(c.players.filter(z=>z!==p),`Rzuca ${p.name}`);pop();const box=document.createElement('div');box.className='pop';box.style.inset='30% 32%';box.innerHTML=`<h2>${esc(p.name)}, rzuć kostką!</h2>`;st.append(box);c.talk(c.line('turn',{n:p.name}));
   await c.ask([p],()=>({t:'Twoja kolej!',w:[{type:'tap',id:'r',l:'🎲 RZUCAM'}]}),{time:25,after:()=>({t:'Leci kostka…'})});
   c.sfx('roll');const k=1+Math.floor(Math.random()*6);for(let i=0;i<8;i++){box.innerHTML=`<p style="font-size:8rem;line-height:1">${'⚀⚁⚂⚃⚄⚅'[i<7?Math.floor(Math.random()*6):k-1]}</p>`;await c.wait(75)}c.vib(p);await c.wait(700);pop();

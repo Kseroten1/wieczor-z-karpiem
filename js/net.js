@@ -56,7 +56,7 @@ export function hostNet({code,onMsg,onClose,onState}){
   me.on('error',e=>{if(e.type==='unavailable-id'||me.destroyed)again();else if(['network','server-error','socket-error','socket-closed'].includes(e.type))setTimeout(()=>{if(!gone&&!me.destroyed&&me.disconnected)try{me.reconnect()}catch{}},2500)})};
  const via=(url,i)=>{const cs=new Map;let t=0;const go=()=>{const r=relay(url,code,'/h',{onUp:()=>{t=0;mark('r'+i,true)},onDown:()=>{mark('r'+i,false);setTimeout(go,Math.min(8000,800*++t))},onData:m=>{if(!m||typeof m.f!=='string'||!/^[a-f0-9]{16}$/.test(m.f))return;let c=cs.get(m.f);if(!c){if(cs.size>60)cs.clear();const l=sure(d=>cur.send('/p/'+m.f,d),d=>onMsg(c,d));c={open:true,relay:true,send:l.send,close(){l.stop()}};c.g=gate(null,l.recv);cs.set(m.f,c)}c.g(m.d)}});cur=r};let cur;go()};
  if(ONLY!=='relay')open();if(ONLY!=='rtc')RELAYS.forEach(via);
- return{send:(c,m)=>{try{if(c.open)c.send(m)}catch{}}}}
+ return{send:(c,m)=>{try{if(c.open)c.send(m)}catch{}},stop(){try{peer?.destroy()}catch{}}}}
 
 export function joinNet({code,hello,onMsg,onState}){
  let act=null,cand=[],gen=0,last=0,began=0,dead=false,tm=[],id=rid();

@@ -35,5 +35,6 @@ duel:['Pojedynek! Kto szybszy?','Pojedynek! Palce rozgrzane?','Dwoje wchodzi, wy
 qyes:['Dobrze! Dwa pola do przodu.','Świetnie! Pionek leci o dwa pola.','Tak jest! Dwa pola dla ciebie.','Wiedza popłaca! Dwa pola dalej.','Zgadza się! Naprzód o dwa!'],
 qno:['Niestety! Zostajesz na miejscu.','Pudło! Pionek ani drgnie.','Nie tym razem. Postój.','Źle! Stoimy i podziwiamy widoki.','Oj, nie. Może następne pole będzie łaskawsze.'],
 check:['Sprawdźmy, co z tego wyszło!','Karty na stół! Odkrywamy odpowiedzi.','Chwila prawdy! Tablica, proszę!','Wstrzymajcie oddech. Ja umiem najdłużej.'],
+back:['Wracamy do gry! Punkty nietknięte, karp też.','Gramy dalej! Wszystko zapisane, nic się nie rozlało.','Po przerwie! Wynik bez zmian, apetyty większe.'],
 titles:['Czas na oficjalne tytuły. Odwołań nie przyjmuję!','Tytuły rodzinne rozdane! Obowiązują do następnej Wigilii.','Oto kim naprawdę jesteście. Dyplomów nie będzie.'],
 };

@@ -2,8 +2,8 @@ import{esc,shuffle,who,party}from'../tv.js';
 const LEN=5200,OB=['🎁','⛄','🪨','🌲'];
 export default async c=>{
  await c.intro('Wyścig sań',['Dwa przyciski: SKOK i ŚNIEŻKA.','Skacz nad bałwanami, kamieniami i drzewkami. Zderzenie mocno zwalnia.','Prezenty łap w biegu, dają przyspieszenie. Śnieżka spowalnia kogoś z czołówki.'],'Wyścig sań! Trzy biegi. Mandatów nie będzie, renifery nie mają prawa jazdy.');
- const pt=new Map(c.players.map(p=>[p,0])),N=c.players.length;
- for(let r=0;r<3;r++){
+ const pt=c.map(c.back?.pt,0),N=c.players.length;
+ for(let r=c.back?.r||0;r<3;r++){c.keep({r,pt:c.out(pt)});
   // ta sama trasa dla wszystkich, z odstępami zawsze możliwymi do przeskoczenia
   const ob=[];for(let x=700;x<LEN-250;x+=250+Math.random()*230-r*25)ob.push({x,k:Math.random()<.27?0:1+Math.floor(Math.random()*3)});
   const S=c.players.map(p=>({p,x:0,y:0,vy:0,v:0,boost:0,slow:0,cd:3,hit:new Set,end:0})),fl=[];let T=-3,place=0,said=false;
@@ -32,5 +32,5 @@ export default async c=>{
    if(T<0.7){g.font='700 170px Bahnschrift,sans-serif';g.fillStyle='#f7bf45';g.textBaseline='middle';g.fillText(T<0?Math.ceil(-T):'START!',640,H/2);g.textBaseline='bottom'}});
   const rk=[...S].sort((a,b)=>(a.end||99)-(b.end||99)||b.x-a.x);rk.forEach((s,i)=>pt.set(s.p,pt.get(s.p)+N-i));c.idle();
   c.stage(`<h1 class="c">Bieg ${r+1}: wygrywa ${esc(rk[0].p.name)}!</h1><div class="bars">${rk.map((s,i)=>`<div class="bar">${who(s.p,`<b>${i+1}.</b>`)}<span class="dim">+${N-i}</span><b class="gold">${pt.get(s.p)}</b></div>`).join('')}</div>`);c.sfx('win');
-  if(r<2)party(false);c.talk(c.line('racewin',{n:rk[0].p.name}));await c.next(r<2?'Następny bieg':'Wyniki')}
+  if(r<2)party(false);c.talk(c.line('racewin',{n:rk[0].p.name}));c.keep({r:r+1,pt:c.out(pt)});await c.next(r<2?'Następny bieg':'Wyniki')}
  await c.finish({rows:c.players.map(p=>({p,pts:pt.get(p)}))})}

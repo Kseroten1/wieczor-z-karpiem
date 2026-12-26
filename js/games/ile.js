@@ -2,8 +2,8 @@ import{ILE}from'../data/inne.js';import{num,year}from'../match.js';import{esc,wh
 const F=n=>n.toLocaleString('pl-PL',{maximumFractionDigits:1}),Y=q=>/którym roku/.test(q[0]),fm=(q,n)=>Y(q)?String(n):F(n);
 export default async c=>{
  await c.intro('Ile to będzie?',['Każdy podaje liczbę. Najlepiej wpisz ją po cichu!','Najbliższy strzał 3 pkt, drugi 2, trzeci 1. Trafienie w punkt: 5.','Raz na grę możesz zagrać za podwójne punkty.'],'Ile to będzie? Nie musicie wiedzieć. Wystarczy pewna mina.');
- const pt=new Map(c.players.map(p=>[p,0])),jk=new Set(c.players);const L=c.deck('ile',ILE,8);
- for(const[n,q]of L.entries()){const dbl=new Set;c.hint=[q[1]];
+ const S=c.back,pt=c.map(S?.pt,0),jk=new Set(c.players.filter(p=>!S?.jk?.includes(p.pid)));const L=S?.L||c.deck('ile',ILE,8);
+ for(const[n,q]of L.entries()){if(n<(S?.n||0))continue;c.keep({n,L,pt:c.out(pt),jk:c.players.filter(p=>!jk.has(p)).map(p=>p.pid)});const dbl=new Set;c.hint=[q[1]];
   const head=`<p class="c gold">${n+1}/${L.length}</p><h1 class="c">${esc(q[0])}</h1>`;c.stage(head);c.talk(q[0]);
   const mk=p=>({t:q[0],s:dbl.has(p)?'Grasz za podwójne punkty! ×2':q[2]?'Jednostka: '+q[2]:'',w:[{type:'num',id:'n'},...(jk.has(p)&&!dbl.has(p)?[{type:'btns',id:'x2',items:[{v:1,l:'Podwajam! (raz na grę)',c:'#f7bf45'}]}]:[])]});
   const g=await c.ask(c.players,mk,{time:45,after:(p,d)=>({t:`Twój strzał: ${fm(q,d.n)}`,s:'Czekamy na resztę.'}),each(p,d){if(d.id==='x2'){if(jk.has(p)){dbl.add(p);jk.delete(p);c.show(p,mk(p))}return false}for(const a of[String(d.v),...d.alts]){const x=num(a);if(x!=null&&Math.abs(x)<1e13){d.n=Y(q)?year(x):x;return}}c.show(p,{...mk(p),s:'Nie wyłapałem liczby. Powiedz albo wpisz ją jeszcze raz.'});return false}});
