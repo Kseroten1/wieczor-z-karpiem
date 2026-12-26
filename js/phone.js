@@ -27,7 +27,7 @@ function onMsg(d){
  else if(d.m==='me'){$('#me').replaceChildren(d.emoji+' '+d.name,el('span',{},'⭐ '+d.stars));$('#me').style.borderColor=['#e5533d','#4b9be8'][d.team]||'#b9d2c0'}
  else if(d.m==='bar'){const b=$('#bar');b.hidden=!d.b.length;b.replaceChildren(...d.b.map(x=>el('button',{onclick(e){const t=e.currentTarget,o=x.l,ask=x.ask||(x.v==='skip'&&(view?.w||[]).some(w=>w.id!=='go'&&w.type!=='info'));if(ask&&!t.dataset.sure){t.dataset.sure=1;t.textContent=x.ask?'Na pewno?':'Pominąć?';setTimeout(()=>{delete t.dataset.sure;t.textContent=o},3000);return}net.send({m:'cmd',v:x.v})}},x.l)))}
  else if(d.m==='sr')onSr?.(d);
- else if(d.m==='boom'){if(typeof confetti!=='undefined'){if(!boom){const c=el('canvas',{style:'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9'});document.body.append(c);boom=confetti.create(c,{resize:true,useWorker:false})}for(const t of[0,500])setTimeout(()=>boom({particleCount:80,spread:75,startVelocity:48,origin:{y:.8},colors:['#f7bf45','#e5533d','#4b9be8','#7ed3a0','#fff4dd']}),t)}}
+ else if(d.m==='boom')cheer()
  else if(d.m==='vib'){try{navigator.vibrate?.(d.v)}catch{}}
  else if(d.m==='no'){net.stop();LS.set('pokoj','');$('#net').hidden=true;$('#bar').hidden=true;V.replaceChildren(el('h1',{},d.t),el('button',{onclick(){location.reload()}},'Spróbuj ponownie'))}}
 // q numeruje wysłane odpowiedzi: po zerwaniu połączenia ostatnią wysyłamy jeszcze raz, a laptop odrzuca powtórki
@@ -57,7 +57,7 @@ function listen({onText,onDone}){
  arm(started?9000:35000);return{stop,cancel(){over=true;run++;clearTimeout(quiet);clearTimeout(watch);if(live)try{R?.abort()}catch{}}}}
 
 // Mikrofon przez laptop: telefon tylko nagrywa (16 kHz, 8 bitów) i wysyła, tekst wraca z laptopa. Patrz ear.js.
-let onSr=null,boom=null,sid=0,viaTV=!!navigator.mediaDevices?.getUserMedia,stream=null,rest=0;
+let onSr=null,sid=0,viaTV=!!navigator.mediaDevices?.getUserMedia,stream=null,rest=0;
 const drop=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)drop()});
 const ulaw=v=>{let x=Math.max(-32635,Math.min(32635,Math.round(v*32768))),s=0;if(x<0){s=128;x=-x}x+=132;let e=7;for(let m=0x4000;e>0&&!(x&m);m>>=1)e--;return~(s|e<<4|x>>e+3&15)&255};
@@ -117,6 +117,9 @@ function widget(W){
  if(W.type==='draw')return draw(W);
  if(W.type==='secret'){const b=el('button',{class:'sec'}),hide=()=>b.replaceChildren('🤫 Przytrzymaj, żeby podejrzeć');hide();b.onpointerdown=e=>{e.preventDefault();b.replaceChildren(el('b',{},W.big),W.text||'')};b.onpointerup=b.onpointerleave=b.onpointercancel=hide;return[b]}
  return[]}
+// konfetti u zwycięzcy: przezroczyste i zawsze sprzątane, żeby nic nie zostało na ekranie
+function cheer(){if(typeof confetti==='undefined'||document.hidden)return;document.getElementById('conf')?.remove();const c=el('canvas',{id:'conf',style:'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9;background:none'}),off=()=>c.remove();document.body.append(c);setTimeout(off,6000);
+ try{const b=confetti.create(c,{resize:true,useWorker:false});for(const t of[0,500])setTimeout(()=>{if(c.isConnected)b({particleCount:80,spread:75,startVelocity:48,origin:{y:.8},colors:['#f7bf45','#e5533d','#4b9be8','#7ed3a0','#fff4dd']})},t)}catch{off()}}
 let shown='';
 function render(v,force){
  // ten sam ekran po ponownym połączeniu: zostaw wpisany tekst i rysunek, dośle się tylko ostatnia odpowiedź
