@@ -20,6 +20,8 @@ export const who=(p,n='')=>`<span class="who">${n}<u>${esc(p.emoji)}</u><span>${
 const COL=['#f2715b','#6fb4f2','#f7bf45','#7ed3a0','#c79af0','#ff9ecb','#8fe0e0','#d6c08a'];
 const TN=['Renifery','Bałwany'];
 // które gry są drużynowe: d = drużyny, m = każdy na siebie z premią dla drużyny, reszta: każdy na siebie
+const MUZ={familiada:'quiz',quiz:'quiz',ile:'quiz',szpieg:'spy',sanie:'race'};// pozostałe: 'fun'
+const mics=()=>S.micOn(P.some(p=>p.on&&p.mic===Infinity));
 const TYP={familiada:'d',kalambury:'d',quiz:'m'},TAG=id=>({d:'Drużynowo',m:'Solo + premia drużyny'}[TYP[id]]||'Każdy na siebie');
 const GAMES=[['familiada','📋','Rodziniada','Co mówi większość?'],['kalambury','🎭','Kalambury','Opisz, narysuj, pokaż'],['quiz','📼','Pokolenia','PRL kontra TikTok'],['ktoznas','👉','Kto z nas…?','Głosowanie na rodzinę'],['ile','🔢','Ile to będzie?','Najbliższy wygrywa'],['szpieg','🕵️','Szpieg','Kto z was ściemnia?'],['sanie','🛷','Wyścig sań','Skok i śnieżki'],['plansza','🎲','Planszówka','Kostka i pojedynki']];
 const MIN={familiada:2,kalambury:4,szpieg:3,ktoznas:3};
@@ -62,7 +64,7 @@ function onMsg(c,d){
   p.conn=c;p.on=true;p.last=Date.now();tx(p,{m:'ver',v:V});me(p);fixPilot();p.mic=0;if(ctx){if(!p.view||!ctx.players.includes(p))setView(p,{t:'Gra już trwa',s:'Wejdziesz do następnej.'});else tx(p,{m:'view',v:p.view})}
   presence();return}
  const p=P.find(x=>x.conn===c);if(!p)return;
- if(d.m==='mic'){p.mic=d.on?Infinity:Date.now()+500;if(d.on)S.hush();if(d.on&&Number.isInteger(d.s))Ear.earStart(p.pid,d.s,m=>tx(p,m));else if(!d.on)Ear.earStop(p.pid);return}
+ if(d.m==='mic'){p.mic=d.on?Infinity:Date.now()+500;if(d.on)S.hush();if(d.on&&Number.isInteger(d.s))Ear.earStart(p.pid,d.s,m=>tx(p,m));else if(!d.on)Ear.earStop(p.pid);mics();return}
  if(d.m==='au')return Ear.earData(p.pid,d.s,d.d);
  if(d.m==='ae')return Ear.earEnd(p.pid,d.s);
  if(d.m==='cmd'&&p===pilot)return cmd(d.v);
@@ -73,7 +75,7 @@ function input(p,d){if(Number.isInteger(d.q)){if(d.q<=p.q)return;p.q=d.q}if(!p.v
  const alts=Array.isArray(d.alts)?d.alts.slice(0,5).map(a=>str(a,120)).filter(Boolean):[];
  const inp={id:d.id,v:typeof d.v==='string'?str(d.v,120):d.v,alts};
  if(ctx)ctx._in?.(p,inp);else lobbyIn(p,inp)}
-function presence(){save();fixPilot();if(ctx){strip();ctx._pres?.()}else lobby()}
+function presence(){save();mics();fixPilot();if(ctx){strip();ctx._pres?.()}else lobby()}
 const onClose=c=>{const p=P.find(x=>x.conn===c);if(p){p.conn=null;p.on=false;p.off=Date.now();presence()}};
 // telefon uśpiony lub poza zasięgiem nie wysyła pingów, więc gra przestaje na niego czekać
 if(!BOTS)setInterval(()=>{let ch=false;for(const p of P)if(p.on&&Date.now()-p.last>12000){p.on=false;p.off=0;ch=true}if(ch)presence()},2000);
@@ -128,7 +130,7 @@ class Ctx{
  show(p,v){setView(p,v)}
  idle(ps=this.players,t='Patrz na telewizor 📺',s=''){for(const p of ps)setView(p,{t,s})}
  strip(ok){strip(ok)}
- clock(sec,f){if(!sec)return()=>{};const el=$('#timer'),end=performance.now()+sec*1000/FAST;let lt=-1;el.hidden=false;const up=()=>{const l=Math.max(0,Math.ceil((end-performance.now())/1000*FAST));if(l!==lt){lt=l;el.textContent=l>=100?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:l;el.classList.toggle('low',l<=5);if(l<=5&&l>0&&FAST===1)S.sfx('tick')}if(performance.now()>=end)f()};up();const t=setInterval(up,FAST>1?20:200);return()=>{clearInterval(t);el.hidden=true}}
+ clock(sec,f){if(!sec)return()=>{};const el=$('#timer'),end=performance.now()+sec*1000/FAST;let lt=-1;el.hidden=false;const up=()=>{const l=Math.max(0,Math.ceil((end-performance.now())/1000*FAST));if(l!==lt){lt=l;el.textContent=l>=100?`${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`:l;el.classList.toggle('low',l<=5);S.tense(l<=8);if(l<=5&&l>0&&FAST===1)S.sfx('tick')}if(performance.now()>=end)f()};up();const t=setInterval(up,FAST>1?20:200);return()=>{clearInterval(t);el.hidden=true;S.tense(false)}}
  // zbiera po jednej odpowiedzi od graczy; each()===false odrzuca odpowiedź
  ask(ps,mk,{time=0,each,done,after}={}){const got=new Map,t0=performance.now();ps=ps.filter(p=>P.includes(p));for(const p of ps)setView(p,mk(p));strip(got);
   return this.gate(f=>{let gr;const grace=p=>!p.on&&!got.has(p)&&p.off&&Date.now()-p.off<6000;const chk=()=>{const o=ps.filter(p=>p.on||grace(p));clearTimeout(gr);if(ps.some(grace))gr=setTimeout(chk,1500);else if(!o.length&&ps.length&&time)gr=setTimeout(f,5000/FAST);if(done?.(got)||(o.length?o.every(p=>got.has(p)):!time&&ps.length))f()};
@@ -152,7 +154,7 @@ class Ctx{
   if(team!=null){if(team>=0)this.players.filter(p=>p.team===team).forEach(p=>p.stars+=2);h=`<h1 class="c ${team<0?'':'on'+team}">${team<0?'Remis!':'Wygrywają '+TN[team]+'!'}</h1>`}
   if(rows){rows=[...rows].sort((a,b)=>b.pts-a.pts);if(team==null&&rows[0]?.pts>0)h=`<h1 class="c gold">🏆 ${rows.filter(r=>r.pts===rows[0].pts).map(r=>esc(r.p.name)).join(', ')}</h1>`;const lv=[...new Set(rows.map(r=>r.pts))];rows.forEach(r=>{const s=r.pts>0?[3,2,1][lv.indexOf(r.pts)]||0:0;r.p.stars+=s;r.s=s});
    h+=`<div class="bars">${rows.map(r=>`<div class="bar">${who(r.p)}<span class="dim">${Math.round(r.pts)} pkt ${esc(r.x||'')}</span><b class="gold">${'⭐'.repeat(r.s)}</b></div>`).join('')}</div>`}
-  this.stage(h+(note?`<p class="c dim">${note}</p>`:''));P.forEach(me);save();S.sfx('win');if(team>=0||(rows&&rows[0]?.pts>0))party(true,this.players.filter(p=>team!=null?p.team===team:rows.some(r=>r.p===p&&r.pts===rows[0].pts)));
+  this.stage(h+(note?`<p class="c dim">${note}</p>`:''));P.forEach(me);save();S.playMusic('fun');S.sfx('win');if(team>=0||(rows&&rows[0]?.pts>0))party(true,this.players.filter(p=>team!=null?p.team===team:rows.some(r=>r.p===p&&r.pts===rows[0].pts)));
   const top=(rows||[]).filter(r=>r.pts>0&&r.pts===rows[0].pts).map(r=>r.p.name),w=team!=null?(team<0?null:TN[team]):top.length===1?top[0]:null;this.talk(w?this.line('win',{n:w}):top.length>1&&top.length<rows.length?`Remis na szczycie! Wygrywają: ${top.join(', ')}.`:this.line('tie'));await this.next('Kolejna gra')}}
 async function gala(c){const r=P.filter(p=>p.stars||p.on).sort((a,b)=>b.stars-a.stars),t=[0,1].map(t=>P.reduce((s,p)=>s+(p.team===t?p.stars:0),0));c.idle(undefined,'Wielka gala! 🏆','Patrz na telewizor.');c.stage('<h1 class="c">Wielka gala</h1>');await c.say('Panie i panowie, czas na wyniki całego wieczoru!');
  for(let i=r.length-1;i>=0;i--){c.stage(`<h1 class="c">Wielka gala</h1><div class="bars">${r.slice(i).map(p=>`<div class="bar">${who(p)}<span></span><b class="gold">⭐ ${p.stars}</b></div>`).join('')}</div>`+(i?'':`<h2 class="c">${TN[0]} ${t[0]} : ${t[1]} ${TN[1]}</h2>`));c.sfx(i?'pop':'win');if(!i&&r[0]?.stars)party(true,r.filter(p=>p.stars===r[0].stars));await c.wait(1300)}
@@ -161,15 +163,17 @@ async function launch(id){if(ctx)return;const back=id==='wznow'?savedGame():null
  const teams=[0,1].map(t=>on.filter(p=>p.team===t).length),big=id==='kalambury'?2:1;
  if(on.length<need)return S.speak(`Za mało graczy. Do tej gry potrzebuję co najmniej ${need} osób.`);
  if(['familiada','kalambury','quiz'].includes(id)&&Math.min(...teams)<big){if(back)return S.speak('Czekam, aż wrócą gracze z obu drużyn.');if(on.length<big*2)return S.speak('Za mało osób na dwie drużyny.');shuffle(on).forEach((p,i)=>p.team=i%2);P.forEach(me)}
- S.stopMusic();S.hush();document.body.classList.remove('inlobby');const c=ctx=new Ctx(id,back);document.body.classList.toggle('solo',!TYP[id]&&id!=='gala');$('#where').textContent=g[2];$('#bMenu').hidden=$('#bSkip').hidden=false;bars();strip();let err=null;
+ S.playMusic(id==='gala'?'menu':MUZ[id]||'fun');S.hush();document.body.classList.remove('inlobby');const c=ctx=new Ctx(id,back);document.body.classList.toggle('solo',!TYP[id]&&id!=='gala');$('#where').textContent=g[2];$('#bMenu').hidden=$('#bSkip').hidden=false;bars();strip();let err=null;
  try{await(id==='gala'?gala:(await import(`./games/${id}.js`)).default)(c);window.__done=id}catch(e){if(!(e instanceof Abort)){if(back)store.set('gra',null);console.error(e);err=e;window.__err=String(e.stack||e)}}
- c.dead=true;S.hush();ctx=null;bars();$('#timer').hidden=true;lobby();save();if(err)S.speak('Coś mi się zacięło w płetwach. Wracamy do menu.')}
+ c.dead=true;S.hush();ctx=null;S.playMusic('menu');bars();$('#timer').hidden=true;lobby();save();if(err)S.speak('Coś mi się zacięło w płetwach. Wracamy do menu.')}
 
 /* ---------- start ---------- */
 $('#bSkip').onclick=()=>ctx?.skip();// bez okien confirm(): wyrzucałyby z pełnego ekranu i zatrzymywały grę
 const sure=(b,t,fn)=>{if(b.dataset.sure){delete b.dataset.sure;clearTimeout(b._t);b.innerHTML=b._o;return fn()}b._o=b.innerHTML;b.dataset.sure=1;b.textContent=t;b._t=setTimeout(()=>{delete b.dataset.sure;b.innerHTML=b._o},3000)};
 $('#bMenu').onclick=e=>sure(e.currentTarget,'Na pewno?',()=>ctx?.abort());
 $('#bFull').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+let lv=1;try{const x=localStorage.getItem('karp-muzyka');if(x!==null)lv=+x}catch{}if(!S.LEVELS[lv])lv=1;const showLv=()=>{S.setLevel(lv);$('#bMuz').textContent='Muzyka: '+S.LEVELS[lv][0]};showLv();
+$('#bMuz').onclick=()=>{lv=(lv+1)%3;try{localStorage.setItem('karp-muzyka',lv)}catch{}showLv()};
 let mu=false;$('#bSnd').onclick=e=>{mu=!mu;S.setMuted(mu);e.target.textContent=mu?'🔇':'🔊'};
 addEventListener('keydown',e=>{if(ctx&&!e.repeat&&(e.key===' '||e.key==='ArrowRight'||e.key==='PageDown')&&e.target.tagName!=='BUTTON'){e.preventDefault();ctx.skip()}});
 navigator.wakeLock?.request('screen').catch(()=>{});
@@ -188,6 +192,6 @@ $('#go').onclick=async()=>{S.unlock();Ear.earOn();if(!BOTS)document.documentElem
  if(old){code=old.code;locked=!!old.locked;want=old.pilot||null;P=old.P.slice(0,8).map(p=>({...p,stars:+p.stars||0,on:false,conn:null}))}else code=newCode();if(!BOTS)bc?.postMessage({code,tab});
  if(BOTS){const b=await import('./bots.js');b.default(BOTS,{addPlayer,input,presence,P:()=>P,cmd,FAST,hint:()=>ctx?.hint||[]});fixPilot();window.__launch=launch;window.__state=()=>({ctx:!!ctx,P:P.map(p=>({n:p.name,s:p.stars}))})}
  else net=hostNet({code,onMsg,onClose,onState(s){const o=s==='ok';if(o===netOk)return;netOk=o;if(!ctx)lobby()}});
- save();lobby();S.playMusic();
+ save();lobby();S.playMusic('menu');
  // wszystkie gry od razu do pamięci: później start gry nie zależy od internetu
  Promise.all(GAMES.map(g=>import(`./games/${g[0]}.js`))).then(()=>window.__ready=1).catch(()=>{});setTimeout(()=>S.speak(line('hello'),FAST>1),500)};
