@@ -19,10 +19,10 @@ export function party(big,ps=[]){for(const p of ps)tx(p,{m:'boom'});if(typeof co
 export const who=(p,n='')=>`<span class="who">${n}<u>${esc(p.emoji)}</u><span>${esc(p.name)}</span></span>`;
 const COL=['#f2715b','#6fb4f2','#f7bf45','#7ed3a0','#c79af0','#ff9ecb','#8fe0e0','#d6c08a'];
 const TN=['Renifery','Bałwany'];
-// które gry są drużynowe: d = drużyny, m = każdy na siebie z premią dla drużyny, reszta: każdy na siebie
+// które gry są drużynowe: d = drużyny, reszta: każdy na siebie
 const MUZ={familiada:'quiz',quiz:'quiz',ile:'quiz',szpieg:'spy',sanie:'race'};// pozostałe: 'fun'
 const mics=()=>S.micOn(P.some(p=>p.on&&p.mic===Infinity));
-const TYP={familiada:'d',kalambury:'d',quiz:'m'},TAG=id=>({d:'Drużynowo',m:'Solo + premia drużyny'}[TYP[id]]||'Każdy na siebie');
+const TYP={familiada:'d',kalambury:'d',quiz:'d'},TAG=id=>(TYP[id]?'Drużynowo':'Każdy na siebie');
 const GAMES=[['familiada','📋','Rodziniada','Co mówi większość?'],['kalambury','🎭','Kalambury','Opisz, narysuj, pokaż'],['quiz','📼','Pokolenia','PRL kontra TikTok'],['ktoznas','👉','Kto z nas…?','Głosowanie na rodzinę'],['ile','🔢','Ile to będzie?','Najbliższy wygrywa'],['szpieg','🕵️','Szpieg','Kto z was ściemnia?'],['sanie','🛷','Wyścig sań','Skok i śnieżki'],['plansza','🎲','Planszówka','Kostka i pojedynki']];
 const MIN={familiada:2,kalambury:4,szpieg:3,ktoznas:3};
 let P=[],code=null,net=null,ctx=null,locked=false,pilot=null;

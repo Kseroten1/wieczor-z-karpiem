@@ -71,3 +71,4 @@ body{background:radial-gradient(#fff4dd2e .12rem,transparent .16rem) 0 0/7rem 7r
 .games em{display:block;font-style:normal;font-size:1rem;color:#cfe0d3}.games em.td{color:var(--gold)}.games em.tm{color:#ffd98a}
 .res{background:var(--gold);color:#10231c;font-weight:700;font-size:1.15rem}.res:hover{background:#ffd36b}
 body.solo .pl{border-color:var(--dim)}#old:empty{display:none}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:1rem;text-align:center}.duo .row{gap:.5rem;margin-top:.4rem}
