@@ -22,6 +22,8 @@ function onMsg(d){
  if(d.m==='view')render(d.v);
  else if(d.m==='me'){$('#me').replaceChildren(d.emoji+' '+d.name,el('span',{},'⭐ '+d.stars));$('#me').style.borderColor=['#e5533d','#4b9be8'][d.team]||'#b9d2c0'}
  else if(d.m==='bar'){const b=$('#bar');b.hidden=!d.b.length;b.replaceChildren(...d.b.map(x=>el('button',{onclick(e){const t=e.currentTarget,o=x.l,ask=x.ask||(x.v==='skip'&&(view?.w||[]).some(w=>w.id!=='go'&&w.type!=='info'));if(ask&&!t.dataset.sure){t.dataset.sure=1;t.textContent=x.ask?'Na pewno?':'Pominąć?';setTimeout(()=>{delete t.dataset.sure;t.textContent=o},3000);return}net.send({m:'cmd',v:x.v})}},x.l)))}
+ else if(d.m==='sr')onSr?.(d);
+ else if(d.m==='boom'){if(typeof confetti!=='undefined'){if(!boom){const c=el('canvas',{style:'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9'});document.body.append(c);boom=confetti.create(c,{resize:true,useWorker:false})}for(const t of[0,500])setTimeout(()=>boom({particleCount:80,spread:75,startVelocity:48,origin:{y:.8},colors:['#f7bf45','#e5533d','#4b9be8','#7ed3a0','#fff4dd']}),t)}}
  else if(d.m==='vib'){try{navigator.vibrate?.(d.v)}catch{}}
  else if(d.m==='no'){net.stop();$('#net').hidden=true;$('#bar').hidden=true;V.replaceChildren(el('h1',{},d.t),el('button',{onclick(){location.reload()}},'Spróbuj ponownie'))}}
 // q numeruje wysłane odpowiedzi: po zerwaniu połączenia ostatnią wysyłamy jeszcze raz, a laptop odrzuca powtórki
@@ -50,16 +52,42 @@ function listen({onText,onDone}){
  if(live){let once=false;const w=setTimeout(()=>next(true),600),next=x=>{if(once||over)return;once=true;clearTimeout(w);freed=null;if(x){R=null;live=false}go()};freed=()=>setTimeout(next,60,false);try{R.abort()}catch{}}else go();
  arm(started?9000:35000);return{stop,cancel(){over=true;run++;clearTimeout(quiet);clearTimeout(watch);if(live)try{R?.abort()}catch{}}}}
 
+// Mikrofon przez laptop: telefon tylko nagrywa (16 kHz, 8 bitów) i wysyła, tekst wraca z laptopa. Patrz ear.js.
+let onSr=null,boom=null,sid=0,viaTV=!!navigator.mediaDevices?.getUserMedia,stream=null,rest=0;
+const drop=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)drop()});
+const ulaw=v=>{let x=Math.max(-32635,Math.min(32635,Math.round(v*32768))),s=0;if(x<0){s=128;x=-x}x+=132;let e=7;for(let m=0x4000;e>0&&!(x&m);m>>=1)e--;return~(s|e<<4|x>>e+3&15)&255};
+function record({onText,onDone,onLevel}){
+ const me=++sid;let over=false,ended=false,got=false,ac,src,sp,tm,quiet=0,redo=false;clearTimeout(rest);
+ try{ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+ const close=()=>{try{sp&&(sp.onaudioprocess=null);src?.disconnect();sp?.disconnect();ac?.close()}catch{}ac=src=sp=null;stream?.getAudioTracks().forEach(t=>t.enabled=false);rest=setTimeout(drop,120000)};
+ const finish=e=>{if(over)return;over=true;clearTimeout(tm);onSr=null;close();onDone(got?'':e||'')};
+ const arm=(ms,f)=>{clearTimeout(tm);tm=setTimeout(f,ms)};
+ const stop=()=>{if(over||ended)return;ended=true;close();net.send({m:'ae',s:me});arm(6000,()=>finish('laptop'))};
+ onSr=d=>{if(over||d.s!==me)return;if(d.t?.length){got=true;onText(d.t);if(!ended)arm(6000,stop)}if(d.f||d.e)finish(d.e)};
+ const open=async()=>{
+  const t=stream?.getAudioTracks()[0];if(!t||t.readyState!=='live'||t.muted){drop();
+   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){return finish(/NotAllowed|Security/.test(e.name)?'not-allowed':'mic-'+e.name)}}
+  if(over){close();return}stream.getAudioTracks()[0].enabled=true;if(ac.state!=='running')await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,500))]);if(over||ended)return;
+  if(!redo)net.send({m:'mic',on:1,s:me});src=ac.createMediaStreamSource(stream);sp=ac.createScriptProcessor(4096,1,1);const k=ac.sampleRate/16000;let pos=0,acc=0,n=0;
+  sp.onaudioprocess=e=>{if(over||ended)return;const x=e.inputBuffer.getChannelData(0);let o='',pk=0;for(let i=0;i<x.length;i++){const v=x[i],a=Math.abs(v);if(a>pk)pk=a;acc+=v;n++;if(++pos>=k){pos-=k;o+=String.fromCharCode(ulaw(acc/n));acc=n=0}}
+   net.send({m:'au',s:me,d:btoa(o)});onLevel(pk);
+   // telefon czasem oddaje samą ciszę: otwórz mikrofon od nowa
+   quiet=pk===0?quiet+x.length/ac.sampleRate:0;if(quiet>1.2&&!redo){redo=true;quiet=0;src.disconnect();sp.onaudioprocess=null;sp.disconnect();drop();open()}};
+  src.connect(sp);sp.connect(ac.destination);arm(got?6000:9000,stop)};
+ open().catch(()=>finish('mic'));return{stop,cancel(){if(over)return;over=true;clearTimeout(tm);onSr=null;close()}}}
+
 function mic(id,W){
  const heard=el('div',{class:'heard'}),inp=el('input',{placeholder:W.ph||(W.type==='num'?'albo wpisz liczbę':'albo napisz'),inputMode:W.type==='num'?'decimal':'text',maxLength:80,autocomplete:'off',enterKeyHint:'send'});
  const go=()=>{const x=inp.value.trim();if(x){send(id,x,[x],1);inp.value='';inp.blur()}};
  inp.onkeydown=e=>{if(e.key==='Enter')go()};
  const form=el('div',{class:'f'},inp,el('button',{onclick:go},'Wyślij'));
- if(!SR)return[el('p',{},'Dotknij pola i użyj 🎤 na klawiaturze albo napisz.'),form];
+ if(!SR&&!viaTV)return[el('p',{},'Dotknij pola i użyj 🎤 na klawiaturze albo napisz.'),form];
  const b=el('button',{class:'mic'},'🎤 Dotknij i mów');let rec=null;
- const off=()=>{rec=null;busy=null;if(later)setTimeout(()=>{if(later&&!busy)render(later,1)},1500);stopMic=()=>{};b.classList.remove('on');b.textContent='🎤 Dotknij i mów';net.send({m:'mic',on:0})};
- b.onclick=()=>{if(rec)return rec.stop();busy=id;let alts=[];heard.textContent='';b.classList.add('on');b.textContent='Słucham… dotknij, gdy skończysz';net.send({m:'mic',on:1});
-  rec=listen({onText(a){alts=a;heard.textContent=a[0]},onDone(err){off();
+ const off=()=>{rec=null;busy=null;if(later)setTimeout(()=>{if(later&&!busy)render(later,1)},1500);stopMic=()=>{};b.classList.remove('on');b.style.boxShadow='';b.textContent='🎤 Dotknij i mów';net.send({m:'mic',on:0})};
+ b.onclick=()=>{if(rec)return rec.stop();busy=id;let alts=[];heard.textContent='';b.classList.add('on');b.textContent='Słucham… dotknij, gdy skończysz';const tv=viaTV;if(!tv)net.send({m:'mic',on:1});
+  rec=(tv?record:listen)({onLevel(p){b.style.boxShadow=`0 0 0 ${Math.min(16,Math.round(p*40))}px #f7bf4588`},onText(a){alts=a;heard.textContent=a[0]},onDone(err){off();
+   if(tv&&!alts.length&&SR&&/^(laptop|network|service-not-allowed|language-not-supported)$/.test(err)){viaTV=false;return heard.textContent='Dotknij i powiedz jeszcze raz.'}
    if(alts.length){heard.textContent='„'+alts[0]+'”';send(id,alts[0],alts,1)}
    else if(/not-allowed|service|language/.test(err)){heard.textContent='Mikrofon jest zablokowany. Dotknij ikony obok adresu strony i zezwól na mikrofon albo użyj 🎤 na klawiaturze.'}
    else if(err==='network')heard.textContent='Rozpoznawanie mowy nie ma internetu. Napisz odpowiedź.';

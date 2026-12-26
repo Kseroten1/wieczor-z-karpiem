@@ -8,4 +8,6 @@ Osiem gier na telewizor. Laptop pokazuje grę (`index.html`), telefony są pilot
 
 Test bez telefonów: dopisz `?bots=6` do adresu.
 
-Biblioteki w `vendor/`: PeerJS i qrcode-generator (licencja MIT).
+Mowę z telefonów rozpoznaje przeglądarka laptopa (`js/ear.js`), najlepiej Microsoft Edge.
+
+Biblioteki w `vendor/`: PeerJS i qrcode-generator (licencja MIT), canvas-confetti (licencja ISC).

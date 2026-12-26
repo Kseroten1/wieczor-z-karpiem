@@ -1,4 +1,4 @@
-import{Q,FINAL}from'../data/familiada.js';import{best}from'../match.js';import{esc,nextOn}from'../tv.js';
+import{Q,FINAL}from'../data/familiada.js';import{best}from'../match.js';import{esc,nextOn,party}from'../tv.js';
 const SAY=(q,s)=>({t:q,s,w:[{type:'say',id:'say'}]});
 export default async c=>{
  await c.intro('Rodziniada',['Zgadujecie najpopularniejsze odpowiedzi.','Pojedynek: kto pierwszy wciśnie przycisk, ten odpowiada do telefonu.','Trzy pudła i rywale mogą przejąć punkty.'],'Rodziniada! Pytania ułożył Karp, więc proszę o reklamacje na piśmie.');
@@ -11,7 +11,7 @@ export default async c=>{
   const answer=async(p,sub,time=20,retry=true)=>{let hit=-1,heard='';msg=`Odpowiada ${p.name}`;draw();c.hint=q.a.filter((_,i)=>!open.has(i)).map(a=>a.al[0]);
    c.idle(c.players.filter(z=>z!==p),`Odpowiada ${p.name}`,p.team===ctl||ctl===null?'Podpowiadaj, ale cisza, gdy mówi do telefonu!':'Naradźcie się, może przejmiecie.');
    await c.ask([p],()=>SAY(q.q,sub),{time,each(_,d){heard=d.alts[0]||String(d.v);const free=ans.map((a,i)=>open.has(i)?[]:a);hit=best(d.alts.length?d.alts:[heard],free);if(hit<0&&best([heard],ans)>=0){c.talk(c.line('dup'));msg=`„${heard}” już było!`;draw();return false}}});
-   if(hit>=0){msg=`„${heard}”`;show(hit);await c.say(c.line(hit===0?'top':'good'));return hit}
+   if(hit>=0){msg=`„${heard}”`;show(hit);if(hit===0)party(false);await c.say(c.line(hit===0?'top':'good'));return hit}
    msg=heard?`Usłyszałem: „${heard}”`:'Czas minął!';draw();
    if(heard&&retry){c.sfx('bad');let ag=false;const tm=T[p.team];c.talk(c.line('bad'));await c.ask(tm,()=>({t:`Usłyszałem: „${heard}”`,w:[{type:'btns',id:'again',items:[{v:1,l:'To mikrofon źle usłyszał! Powtórz',c:'#f7bf45'}],tall:true}]}),{time:4,done:g=>g.size>0,each(){ag=true}});if(ag)return answer(p,'Jeszcze raz, wyraźnie:',time,false)}else{c.sfx('bad');await c.say(c.line(heard?'bad':'time'))}
    return -1};
@@ -41,8 +41,8 @@ export default async c=>{
   c.idle(c.players.filter(z=>z!==p),`Finał: gra ${p.name}`);
   for(const[i,q]of qs.entries()){const left=(end-performance.now())/1000*c.fast;if(left<1)break;seen=Math.max(seen,i+1);tab(`Odpowiada ${p.name}`);c.hint=q.a.map(a=>a.al[0]);
    await c.ask([p],()=>SAY(q.q,`Pytanie ${i+1} z 5`),{time:left,after:()=>({t:'…'}),each(_,d){const h=best(d.alts.length?d.alts:[String(d.v)],q.a.map(a=>a.al));if(k&&h>=0&&got[0][i]?.h===h){c.sfx('bad');c.vib(p,200);c.talk(c.line('dup'));return false}got[k][i]={h,w:h>=0?q.a[h].al[0]:d.alts[0]||String(d.v),p:h>=0?q.a[h].p:0}}});tab(`Odpowiada ${p.name}`);c.sfx('pop')}}
- seen=5;c.idle();await c.say('Sprawdźmy, co z tego wyszło!');let sum=0;
+ seen=5;c.idle();await c.say(c.line('check'));let sum=0;
  for(const k of[0,1])for(let i=0;i<5;i++){rev[k]=i+1;const v=got[k][i]?.p||0;sum+=v;c.sfx(v?'ok':'bad');tab(`Razem: ${sum} z 130`);await c.wait(1100)}
  const yes=sum>=130;if(yes)duo.filter((p,i)=>duo.indexOf(p)===i).forEach(p=>p.stars++);
- await c.say(yes?`${sum} punktów! Finał wygrany!`:`${sum} punktów. Zabrakło ${130-sum}, ale i tak brawa!`);await c.next('Wyniki');
+ if(yes)party(true);await c.say(yes?`${sum} punktów! Finał wygrany!`:`${sum} punktów. Zabrakło ${130-sum}, ale i tak brawa!`);await c.next('Wyniki');
  await c.finish({team:win,note:`${c.tn(0)} ${sc[0]} : ${sc[1]} ${c.tn(1)}. Finał: ${sum} pkt${yes?', dodatkowa gwiazdka dla finalistów':''}.`})}

@@ -1,10 +1,21 @@
 import{hostNet,newCode}from'./net.js';
 import*as S from'./sound.js';
 import{LINES}from'./data/lines.js';
+import*as Ear from'./ear.js';
 const $=s=>document.querySelector(s),Q=new URLSearchParams(location.search),BOTS=+Q.get('bots')||0,FAST=Q.has('fast')?+Q.get('fast')||12:1;
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 export const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 export const pick=a=>a[Math.floor(Math.random()*a.length)];
+// kwestie Karpia bez powtórek: nowa runda losowania dopiero, gdy wszystkie w grupie już padły (pamięta też po odświeżeniu)
+let said={};try{said=JSON.parse(localStorage.getItem('kwestie'))||{}}catch{}
+export function line(k){const L=LINES[k];let u=(Array.isArray(said[k])?said[k]:[]).filter(i=>i<L.length);if(u.length>=L.length)u=L.length>1?u.slice(-Math.ceil(L.length/3)):[];const i=pick(L.map((_,i)=>i).filter(i=>!u.includes(i)));said[k]=[...u,i];try{localStorage.setItem('kwestie',JSON.stringify(said))}catch{}return L[i]}
+// konfetti: na telewizorze i, na życzenie, na telefonach zwycięzców
+let boom=null;
+export function party(big,ps=[]){for(const p of ps)tx(p,{m:'boom'});if(typeof confetti==='undefined')return;if(!boom){const c=document.createElement('canvas');c.id='conf';document.body.append(c);boom=confetti.create(c,{resize:true,useWorker:false})}
+ const o={colors:['#f7bf45','#e5533d','#4b9be8','#7ed3a0','#fff4dd'],scalar:1.5,ticks:220};
+ if(!big)return boom({...o,particleCount:70,spread:80,startVelocity:42,origin:{y:.75}});
+ for(const[t,n]of[[0,90],[450,70],[950,70]])setTimeout(()=>{boom({...o,particleCount:n,angle:58,spread:65,startVelocity:72,origin:{x:0,y:.85}});boom({...o,particleCount:n,angle:122,spread:65,startVelocity:72,origin:{x:1,y:.85}})},t)}
+export const who=(p,n='')=>`<span class="who">${n}<u>${esc(p.emoji)}</u><span>${esc(p.name)}</span></span>`;
 const COL=['#f2715b','#6fb4f2','#f7bf45','#7ed3a0','#c79af0','#ff9ecb','#8fe0e0','#d6c08a'];
 const TN=['Renifery','Bałwany'];
 const GAMES=[['familiada','📋','Rodziniada','Co powiedziała większość?'],['kalambury','🎭','Kalambury','Opisz, narysuj, pokaż'],['quiz','📼','Pokolenia','PRL kontra TikTok'],['ktoznas','👉','Kto z nas…?','Głosowanie na rodzinę'],['ile','🔢','Ile to będzie?','Najbliższy wygrywa'],['szpieg','🕵️','Szpieg','Kto z was ściemnia?'],['sanie','🛷','Wyścig sań','Skok i śnieżki'],['plansza','🎲','Planszówka','Kostka i pojedynki']];
@@ -41,11 +52,13 @@ function onMsg(c,d){
   p.conn=c;p.on=true;p.last=Date.now();me(p);fixPilot();p.mic=0;if(ctx){if(!p.view||!ctx.players.includes(p))setView(p,{t:'Gra już trwa',s:'Wejdziesz do następnej.'});else tx(p,{m:'view',v:p.view})}
   presence();return}
  const p=P.find(x=>x.conn===c);if(!p)return;
- if(d.m==='mic'){p.mic=d.on?Infinity:Date.now()+500;if(d.on)S.hush();return}
+ if(d.m==='mic'){p.mic=d.on?Infinity:Date.now()+500;if(d.on)S.hush();if(d.on&&Number.isInteger(d.s))Ear.earStart(p.pid,d.s,m=>tx(p,m));else if(!d.on)Ear.earStop(p.pid);return}
+ if(d.m==='au')return Ear.earData(p.pid,d.s,d.d);
+ if(d.m==='ae')return Ear.earEnd(p.pid,d.s);
  if(d.m==='cmd'&&p===pilot)return cmd(d.v);
  if(d.m==='in')input(p,d)}
 function addPlayer(pid,name,emoji){const n=[0,1].map(t=>P.filter(p=>p.on&&p.team===t).length);let i=0;while(P.some(p=>p.i===i))i++;const p={pid,name,emoji,team:n[0]<=n[1]?0:1,stars:0,i,on:true,conn:null};P.push(p);S.sfx('pop');
- if(!ctx)S.speak(pick(LINES.join).replace('{n}',name),FAST>1);return p}
+ if(!ctx)S.speak(line('join').replace('{n}',name),FAST>1);return p}
 function input(p,d){if(Number.isInteger(d.q)){if(d.q<=p.q)return;p.q=d.q}if(!p.view||d.k!==p.view.k||typeof d.id!=='string')return;
  const alts=Array.isArray(d.alts)?d.alts.slice(0,5).map(a=>str(a,120)).filter(Boolean):[];
  const inp={id:d.id,v:typeof d.v==='string'?str(d.v,120):d.v,alts};
@@ -62,7 +75,7 @@ const url=()=>new URL('p.html#'+code,location.href.split(/[?#]/)[0]).href;
 let netOk=false;
 function lobby(){if(ctx||!code)return;document.body.classList.add('inlobby');$('#where').textContent='';$('#bMenu').hidden=$('#bSkip').hidden=true;$('#timer').hidden=true;strip();
  const rank=[...P].sort((a,b)=>b.stars-a.stars);
- const team=t=>`<div><h3 class="on${t}">${TN[t]}</h3>${rank.filter(p=>p.team===t).map(p=>`<button data-p="${p.i}" title="Zmień drużynę">${esc(p.emoji)} ${esc(p.name)} ${p.on?'':'(offline)'} <b class="gold">${p.stars?'⭐'+p.stars:''}</b></button>`).join('')}</div>`;
+ const team=t=>`<div><h3 class="on${t}">${TN[t]}</h3>${rank.filter(p=>p.team===t).map(p=>`<button data-p="${p.i}" class="${p.on?'':'off'}" title="${p.on?'Zmień drużynę':'Telefon rozłączony. Kliknij dwa razy, żeby usunąć.'}">${esc(p.emoji)} <span>${esc(p.name)}</span>${p.stars?`<b class="gold">⭐${p.stars}</b>`:''}</button>`).join('')}</div>`;
  $('#stage').innerHTML=`<div class="lobby"><div class="games">${GAMES.map((g,i)=>`<button data-g="${g[0]}"><i>${g[1]}</i><b>${g[2]}</b><small>${g[3]}</small></button>`).join('')}</div>
  <div class="join">${locked?'<p class="c">Pokój zamknięty dla nowych osób</p>':`<div id="qr"></div><div class="code">${code}</div><p class="c dim sm">${netOk?'Zeskanuj aparatem w telefonie':'Otwieram pokój… potrzebny internet'}</p>`}
  <div class="tm">${team(0)}${team(1)}</div><div class="row" style="gap:.5rem">${P.some(p=>p.stars)?'<button data-g="gala" class="sm">🏆 Gala</button>':''}<button id="mix" class="sm">Losuj drużyny</button><button id="lock" class="sm">${locked?'Otwórz pokój':'Zamknij pokój'}</button></div></div></div>`;
@@ -93,7 +106,7 @@ class Ctx{
  wait(ms){return this.gate(f=>{const t=setTimeout(f,ms/FAST);return()=>clearTimeout(t)})}
  async say(t){await this.gate(f=>{let on=true;S.speak(t,FAST>1).then(()=>on&&f());return()=>{on=false}});}
  talk(t){this.chk();S.speak(t,FAST>1)}
- line(k,o={}){return pick(LINES[k]).replace(/\{(\w)\}/g,(_,x)=>o[x]??'')}
+ line(k,o={}){return line(k).replace(/\{(\w)\}/g,(_,x)=>o[x]??'')}
  sfx(n){S.sfx(n)} hush(){S.hush()}
  vib(p,v=60){tx(p,{m:'vib',v})}
  show(p,v){setView(p,v)}
@@ -121,11 +134,11 @@ class Ctx{
  async finish({rows,team,note=''}){let h='';this.idle();
   if(team!=null){if(team>=0)this.players.filter(p=>p.team===team).forEach(p=>p.stars+=2);h=`<h1 class="c ${team<0?'':'on'+team}">${team<0?'Remis!':'Wygrywają '+TN[team]+'!'}</h1>`}
   if(rows){rows=[...rows].sort((a,b)=>b.pts-a.pts);if(team==null&&rows[0]?.pts>0)h=`<h1 class="c gold">🏆 ${rows.filter(r=>r.pts===rows[0].pts).map(r=>esc(r.p.name)).join(', ')}</h1>`;const lv=[...new Set(rows.map(r=>r.pts))];rows.forEach(r=>{const s=r.pts>0?[3,2,1][lv.indexOf(r.pts)]||0:0;r.p.stars+=s;r.s=s});
-   h+=`<div class="bars">${rows.map(r=>`<div class="bar"><span>${esc(r.p.emoji)} ${esc(r.p.name)}</span><span class="dim">${Math.round(r.pts)} pkt ${esc(r.x||'')}</span><b class="gold">${'⭐'.repeat(r.s)}</b></div>`).join('')}</div>`}
-  this.stage(h+(note?`<p class="c dim">${note}</p>`:''));P.forEach(me);save();S.sfx('win');
+   h+=`<div class="bars">${rows.map(r=>`<div class="bar">${who(r.p)}<span class="dim">${Math.round(r.pts)} pkt ${esc(r.x||'')}</span><b class="gold">${'⭐'.repeat(r.s)}</b></div>`).join('')}</div>`}
+  this.stage(h+(note?`<p class="c dim">${note}</p>`:''));P.forEach(me);save();S.sfx('win');if(team>=0||(rows&&rows[0]?.pts>0))party(true,this.players.filter(p=>team!=null?p.team===team:rows.some(r=>r.p===p&&r.pts===rows[0].pts)));
   const top=(rows||[]).filter(r=>r.pts>0&&r.pts===rows[0].pts).map(r=>r.p.name),w=team!=null?(team<0?null:TN[team]):top.length===1?top[0]:null;this.talk(w?this.line('win',{n:w}):top.length>1&&top.length<rows.length?`Remis na szczycie! Wygrywają: ${top.join(', ')}.`:this.line('tie'));await this.next('Kolejna gra')}}
 async function gala(c){const r=P.filter(p=>p.stars||p.on).sort((a,b)=>b.stars-a.stars),t=[0,1].map(t=>P.reduce((s,p)=>s+(p.team===t?p.stars:0),0));c.idle(undefined,'Wielka gala! 🏆','Patrz na telewizor.');c.stage('<h1 class="c">Wielka gala</h1>');await c.say('Panie i panowie, czas na wyniki całego wieczoru!');
- for(let i=r.length-1;i>=0;i--){c.stage(`<h1 class="c">Wielka gala</h1><div class="bars">${r.slice(i).map(p=>`<div class="bar"><span>${esc(p.emoji)} ${esc(p.name)}</span><span></span><b class="gold">⭐ ${p.stars}</b></div>`).join('')}</div>`+(i?'':`<h2 class="c">${TN[0]} ${t[0]} : ${t[1]} ${TN[1]}</h2>`));c.sfx(i?'pop':'win');await c.wait(1300)}
+ for(let i=r.length-1;i>=0;i--){c.stage(`<h1 class="c">Wielka gala</h1><div class="bars">${r.slice(i).map(p=>`<div class="bar">${who(p)}<span></span><b class="gold">⭐ ${p.stars}</b></div>`).join('')}</div>`+(i?'':`<h2 class="c">${TN[0]} ${t[0]} : ${t[1]} ${TN[1]}</h2>`));c.sfx(i?'pop':'win');if(!i&&r[0]?.stars)party(true,r.filter(p=>p.stars===r[0].stars));await c.wait(1300)}
  const w=r.filter(p=>p.stars&&p.stars===r[0].stars).map(p=>p.name);await c.say(w.length?`Mistrzostwo wieczoru: ${w.join(', ')}! Wielkie brawa! Karp dziękuje i wraca do wanny.`:'Nikt nie ma jeszcze gwiazdek. Najpierw zagrajcie!');await c.next('Menu gier')}
 async function launch(id){if(ctx)return;const g=GAMES.find(x=>x[0]===id)||['gala','🏆','Wielka gala'],on=online(),need=MIN[id]||2;
  const teams=[0,1].map(t=>on.filter(p=>p.team===t).length),big=id==='kalambury'?2:1;
@@ -148,10 +161,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.
 $('#stage').innerHTML=`<h1 class="c" style="font-size:6rem">Wieczór z Karpiem</h1><p class="c dim" style="font-size:1.8rem">Osiem gier na telewizor. Telefony są pilotami, przyciskami i mikrofonami.</p><div class="row"><button id="go" style="background:var(--gold);color:#10231c;font-size:2.2rem;font-weight:700;padding:1rem 2.4rem">Zaczynamy</button></div><p id="glos" class="c" style="font-size:1.4rem;min-height:3.8rem"></p>`;
 // chwila zwłoki, żeby nie straszyć ostrzeżeniem, zanim przeglądarka wczyta głosy
 setTimeout(()=>S.watchVoice((ok,name)=>{const e=$('#glos');if(e)e.innerHTML=ok?'<span class="dim">Głos Karpia: Marek ✓</span>':`<span class="gold">Ta przeglądarka nie ma głosu Marek${name?', Karp zabrzmi jak automat':', Karp będzie tylko pisał'}.<br>Otwórz tę stronę w Microsoft Edge.</span>`}),1500);
-$('#go').onclick=async()=>{S.unlock();if(!BOTS)document.documentElement.requestFullscreen?.().catch(()=>{});
+$('#go').onclick=async()=>{S.unlock();Ear.earOn();if(!BOTS)document.documentElement.requestFullscreen?.().catch(()=>{});
  const old=store.get('room');if(old?.code){code=old.code;locked=old.locked;P=old.P.map(p=>({...p,on:false,conn:null}))}else code=newCode();
  if(BOTS){const b=await import('./bots.js');b.default(BOTS,{addPlayer,input,presence,P:()=>P,cmd,FAST,hint:()=>ctx?.hint||[]});fixPilot();window.__launch=launch;window.__state=()=>({ctx:!!ctx,P:P.map(p=>({n:p.name,s:p.stars}))})}
  else net=hostNet({code,onMsg,onClose,onState(s){const o=s==='ok';if(o===netOk)return;netOk=o;if(!ctx)lobby()}});
  save();lobby();S.playMusic();
  // wszystkie gry od razu do pamięci: później start gry nie zależy od internetu
- Promise.all(GAMES.map(g=>import(`./games/${g[0]}.js`))).then(()=>window.__ready=1).catch(()=>{});setTimeout(()=>S.speak(pick(LINES.hello),FAST>1),500)};
+ Promise.all(GAMES.map(g=>import(`./games/${g[0]}.js`))).then(()=>window.__ready=1).catch(()=>{});setTimeout(()=>S.speak(line('hello'),FAST>1),500)};
